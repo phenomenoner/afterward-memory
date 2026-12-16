@@ -1,0 +1,29 @@
+{
+  "name": "afterward",
+  "version": "0.1.0",
+  "description": "Carry evidence, lessons and unfinished intentions across conversations in a local workspace.",
+  "keywords": [
+    "memory",
+    "recall",
+    "reflection"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "後來 · Afterward",
+    "shortDescription": "把工作經驗、機器狀態與提醒留在專案裡。",
+    "longDescription": "在決策前找回適用的經驗，連結不同時期的線索。支援原始資料、修正、來源追蹤及條件提醒。記憶儲存在本機。",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "下次在這個專案匯出離線內容時，記得檢查能否在另一台電腦上開啟。",
+      "上次我們為什麼改變了做法？請附記憶來源。",
+      "這個決定可以從過去的經驗學到什麼？"
+    ],
+    "brandColor": "#174971"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "afterward-local",
+  "interface": {
+    "displayName": "Afterward · 後來"
+  },
+  "plugins": [
+    {
+      "name": "afterward",
+      "source": {
+        "source": "local",
+        "path": "./plugins/afterward"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

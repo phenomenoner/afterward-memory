@@ -1,0 +1,22 @@
+{
+  "name": "afterward-workspace",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": "github:phenomenoner/afterward-memory",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "replay": "node examples/replay.mjs",
+    "studio": "node afterward.mjs studio --demo",
+    "verify:codex": "node scripts/verify-codex.mjs",
+    "verify:studio": "node scripts/verify-studio.mjs",
+    "measure": "node scripts/measure.mjs",
+    "demo": "node plugins/afterward/bin/afterward.mjs demo",
+    "afterward": "node plugins/afterward/bin/afterward.mjs",
+    "build": "node scripts/build.mjs"
+  }
+}

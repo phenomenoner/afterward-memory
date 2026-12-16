@@ -1,0 +1,18 @@
+{
+  "name": "afterward-memory",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": "github:phenomenoner/afterward-memory",
+  "description": "Local evidence-backed memory for agents, with scoped recall, correction and prospective cues.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0"
+  },
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "bin": {
+    "afterward": "bin/afterward.mjs"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning --input-type=module -e \"import {pathToFileURL} from 'node:url';import {isAbsolute} from 'node:path';const p=process.env.PLUGIN_ROOT;if(isAbsolute(p))await import(pathToFileURL(p+'/bin/afterward.mjs'));else process.exit(1)\" afterward hook",
+            "timeout": 25
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node --disable-warning=ExperimentalWarning --input-type=module -e \"import {pathToFileURL} from 'node:url';import {isAbsolute} from 'node:path';const p=process.env.PLUGIN_ROOT;if(isAbsolute(p))await import(pathToFileURL(p+'/bin/afterward.mjs'));else process.exit(1)\" afterward hook",
+            "timeout": 25
+          }
+        ]
+      }
+    ]
+  }
+}

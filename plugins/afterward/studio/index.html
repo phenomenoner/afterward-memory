@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ef">
+  <meta name="referrer" content="no-referrer">
+  <title>後來 · 工作區記憶</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <div class="brand">
+      <svg width="50" height="32" viewBox="0 0 50 32" fill="none" aria-hidden="true">
+        <path stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M2 14v4m6-9v14M14 3v26m6-17v8m6-5v2m6-9v16m6-19v22m6-14v6"/>
+        <circle cx="48" cy="6" r="2" fill="#a63820"/>
+      </svg>
+      <strong>後來</strong><span>AFTERWARD</span>
+    </div>
+    <div class="zone"><span id="space">正在連線</span><span id="policy"></span><code id="scope"></code></div>
+    <button class="plain" id="refresh" title="重新整理" aria-label="重新整理"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11a7.5 7.5 0 1 0-1.5 6M14 10h6V4"/></svg></button>
+    <button class="solid" id="new" disabled>＋ 記一筆</button>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <section class="heading" aria-label="試查">
+    <div class="lead">
+      <p class="eyebrow" id="total">本機儲存</p>
+      <h1>工作區記憶</h1>
+    </div>
+    <div class="try">
+      <form id="search">
+        <input type="search" autocomplete="off" id="query" aria-label="想做什麼決定" maxlength="1600" required placeholder="下一步要做什麼決定？">
+        <select id="audience" aria-label="試查的可見範圍"></select>
+        <button class="solid" type="submit">試查<span class="wide">記憶</span></button>
+      </form>
+      <div id="samples" hidden>
+        <span>試試看</span>
+        <button data-query="家族影片的片頭要配什麼音樂？">家族影片的片頭</button>
+        <button data-query="留那兩下">留那兩下</button>
+        <button data-query="離線交付檢查">離線交付檢查</button>
+      </div>
+    </div>
+  </section>
+  <p id="notice" role="status" aria-live="polite" hidden></p>
+  <div id="desk">
+    <section id="collection" aria-label="記憶清單">
+      <nav id="views" aria-label="顯示範圍">
+        <button data-mode="current" aria-pressed="true">現行</button>
+        <button data-mode="intents" aria-pressed="false">提醒</button>
+        <button data-mode="inactive" aria-pressed="false">已停用</button>
+        <select id="kinds" aria-label="篩選類型"><option value="">所有類型</option></select>
+      </nav>
+      <div id="result-head" hidden><span id="result"></span><button id="clear">結束試查</button></div>
+      <div id="records" aria-live="polite"></div>
+      <div class="pager" hidden id="pager">
+        <button id="prev">上一頁</button><span id="page"></span><button id="next">下一頁</button>
+      </div>
+    </section>
+    <section id="detail" aria-label="記憶內容" tabindex="-1">
+      <button id="back" class="plain">← 回到清單</button>
+      <article id="entry"><p>正在讀取本機資料。</p></article>
+    </section>
+  </div>
+  <footer>
+    <span>資料儲存在本機。此頁只在管理程式運行時可用。</span>
+    <span id="foot-status"></span>
+  </footer>
+</main>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="editform" autocomplete="off">
+    <div class="row"><h2 id="edit-title">記一筆</h2><button type="button" class="dismiss plain" aria-label="關閉">✕</button></div>
+    <div class="dual">
+      <label>類型<select name="kind" id="kind"></select></label>
+      <label>來源<select name="source" id="source"></select></label>
+    </div>
+    <label>內容<textarea id="text" name="text" rows="3" maxlength="1200" required placeholder="寫一件值得保留的事，避開憑證與個資。"></textarea></label>
+    <label id="reason-label" hidden>更正原因<input name="reason" maxlength="400"></label>
+    <div id="trigger" hidden>
+      <label>觸發事件<input name="event" maxlength="100" placeholder="例如 素材更新"></label>
+      <label>必須同時成立的條件<input name="all" placeholder="四份人聲，確認觀眾"></label>
+    </div>
+    <div class="dual">
+      <label>喚起線索<input name="cues" placeholder="例如 片頭，回家"></label>
+      <label>避開的情境<input name="avoid" placeholder="例如 公開放映"></label>
+    </div>
+    <details id="more">
+      <summary>互補線索與出處</summary>
+      <div class="dual">
+        <label>能提供什麼<input name="offers" placeholder="例如 一聲招呼"></label>
+        <label>還需要什麼<input name="needs" placeholder="例如 一聲招呼"></label>
+      </div>
+      <label>出處<input name="reference" maxlength="260" placeholder="例如 三月的餐桌錄音"></label>
+    </details>
+    <p id="edit-help" class="note"></p><p class="failure" id="edit-error" role="alert" hidden></p>
+    <div class="buttons"><button class="dismiss" type="button">取消</button><button type="submit" class="solid" id="save">儲存</button></div>
+  </form>
+</dialog>
+<dialog id="decision" aria-labelledby="decision-title">
+  <form id="decisionform" autocomplete="off">
+    <div class="row"><h2 id="decision-title"></h2><button type="button" class="dismiss plain" aria-label="關閉">✕</button></div>
+    <div id="decision-body"></div>
+    <p class="failure" id="decision-error" role="alert" hidden></p>
+    <div class="buttons"><button type="button" class="dismiss">返回</button><button type="submit" class="solid" id="confirm">確認</button></div>
+  </form>
+</dialog>
+</body>
+</html>
