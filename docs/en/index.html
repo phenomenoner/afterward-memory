@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterward Memory — Local memory for Codex and MCP agents</title>
+<meta name="description" content="Open-source local memory for Codex and MCP agents. Carry lessons between chats, trace their sources and correct outdated suggestions with Afterward Memory.">
+<meta name="theme-color" content="#ffebd1">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://phenomenoner.github.io/afterward-memory/en/">
+<link rel="alternate" hreflang="zh-Hant" href="https://phenomenoner.github.io/afterward-memory/">
+<link rel="alternate" hreflang="en" href="https://phenomenoner.github.io/afterward-memory/en/">
+<link rel="alternate" hreflang="x-default" href="https://phenomenoner.github.io/afterward-memory/">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../fonts/fraunces.woff2">
+<link rel="preload" as="image" href="../two-taps.png">
+<link rel="alternate" type="text/plain" title="Afterward Memory" href="../llms.txt">
+<meta property="og:site_name" content="Afterward Memory">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://phenomenoner.github.io/afterward-memory/en/">
+<meta property="og:title" content="Afterward Memory — Local memory for Codex and MCP agents">
+<meta property="og:description" content="Open-source local memory for Codex and MCP agents. Carry lessons between chats, trace their sources and correct outdated suggestions with Afterward Memory.">
+<meta property="og:image" content="https://phenomenoner.github.io/afterward-memory/two-taps.png">
+<meta property="og:image:alt" content="Chopsticks tap a blue porcelain bowl. Two peaks travel across the mountains toward four lit windows.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Afterward Memory — Local memory for Codex and MCP agents">
+<meta name="twitter:description" content="Open-source local memory for Codex and MCP agents. Carry lessons between chats, trace their sources and correct outdated suggestions with Afterward Memory.">
+<meta name="twitter:image" content="https://phenomenoner.github.io/afterward-memory/two-taps.png">
+<link rel="stylesheet" href="../site.css">
+<noscript><style>.menu,.stories,.switch,.modes,.copy,#listen{display:none}figcaption{justify-content:flex-end}.scene+.scene{border-top:1px solid}</style></noscript>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":["SoftwareSourceCode","SoftwareApplication"],"applicationCategory":"DeveloperApplication","operatingSystem":"Windows","@id":"https://phenomenoner.github.io/afterward-memory/#product","name":"Afterward Memory","alternateName":"後來","description":"Open-source local memory for Codex and MCP agents. Carry lessons between chats, trace their sources and correct outdated suggestions with Afterward Memory.","url":"https://phenomenoner.github.io/afterward-memory/en/","codeRepository":"https://github.com/phenomenoner/afterward-memory","license":"https://github.com/phenomenoner/afterward-memory/blob/main/LICENSE","programmingLanguage":"JavaScript","runtimePlatform":"Node.js >=24.13.0","author":{"@type":"Person","name":"phenomenoner","url":"https://github.com/phenomenoner"},"image":"https://phenomenoner.github.io/afterward-memory/two-taps.png","version":"0.1.0","downloadUrl":"https://github.com/phenomenoner/afterward-memory/releases/tag/v0.1.0"},{"@type":"WebPage","@id":"https://phenomenoner.github.io/afterward-memory/en/#webpage","url":"https://phenomenoner.github.io/afterward-memory/en/","name":"Afterward Memory — Local memory for Codex and MCP agents","inLanguage":"en","description":"Open-source local memory for Codex and MCP agents. Carry lessons between chats, trace their sources and correct outdated suggestions with Afterward Memory.","about":{"@id":"https://phenomenoner.github.io/afterward-memory/#product"}},{"@type":"FAQPage","@id":"https://phenomenoner.github.io/afterward-memory/en/#faq","inLanguage":"en","mainEntity":[{"@type":"Question","name":"What is Afterward Memory?","acceptedAnswer":{"@type":"Answer","text":"Afterward Memory is an open-source local memory tool for Codex and other MCP-compatible AI agents. It helps them retrieve specific lessons across chats and trace each one to its source."}},{"@type":"Question","name":"Does it read every previous chat?","acceptedAnswer":{"@type":"Answer","text":"No. You, the agent or the host select what may be retained. A memory can inform a decision, but it cannot authorize an action."}},{"@type":"Question","name":"Where does my data go?","acceptedAnswer":{"@type":"Answer","text":"Afterward uses plaintext SQLite on your machine. The plugin itself makes no remote model calls. Content returned through MCP can reach your host and its model provider. Restrict filesystem access and keep secrets out."}},{"@type":"Question","name":"Do I need a vector database or a paid API?","acceptedAnswer":{"@type":"Answer","text":"No. SQLite FTS5 supports local text search. Conditions and roles can be matched locally too. You can supply vectors from your own embedding model. Separate host and model fees may apply."}},{"@type":"Question","name":"Can I correct or delete memories?","acceptedAnswer":{"@type":"Answer","text":"Yes. Corrections create new revisions and invalidate dependent suggestions. Preview the impact before confirming a forget operation. External backups, original files and past model contexts are separate."}}]}]}</script>
+<script src="../site.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap mast">
+<a class="logo" href="#top" aria-label="Afterward Memory"><svg viewBox="0 0 44 34" fill="none" aria-hidden="true"><path fill="currentColor" d="M2 25C11 24 12 19 15 12s6-8 10 1 5 12 8 5c3-7 5-9 9-10v6c-4 2-4 12-10 15-9 5-12-13-13-12C16 24 13 30 2 31Z"/><circle cx="7" cy="12" r="3" fill="#dc4a1d"/><circle cx="35" cy="3.6" r="3" fill="#dc4a1d"/></svg>Afterward<span>Memory</span></a>
+<nav aria-label="Navigation" id="nav"><a href="#try">Try it</a><a href="#start">Get started</a><a href="#architecture">How it works</a><a href="#faq">FAQ</a></nav>
+<div class="tools">
+<a class="language" href="../" lang="zh-Hant" hreflang="zh-Hant" aria-label="Switch to Traditional Chinese"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M3 12h18M12 3c5 3 5 15 0 18-5-3-5-15 0-18"/></g></svg>繁體中文</a>
+<a href="https://github.com/phenomenoner/afterward-memory" class="git" aria-label="GitHub repository">GitHub <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 18 18 6M6 6h12v12"/></g></svg></a>
+<button class="menu" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7h18M3 16h18"/></g></svg></button>
+</div>
+</header>
+<main id="main">
+<section class="opening" aria-labelledby="title">
+<div class="wrap intro">
+<h1 id="title">One lesson.<br><em>Many chats.</em></h1>
+<div class="pitch"><p>Afterward Memory helps Codex and other AI agents recall a lesson before starting the next task. It stays on your machine, with a source you can check and correct.</p><div class="actions"><a href="#try" class="cta">Try an example<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></g></svg></a><a class="download" href="https://github.com/phenomenoner/afterward-memory/releases/tag/v0.1.0" aria-label="Open release downloads v0.1.0"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></g></svg>Download v0.1.0</a></div></div>
+</div>
+<figure>
+<div class="art arrival"><img src="../two-taps.png" fetchpriority="high" alt="Chopsticks tap a blue porcelain bowl. Two peaks travel across the mountains toward four lit windows." width="2172" height="724">
+<svg class="echo" viewBox="0 0 2172 724" aria-hidden="true" fill="none">
+<path class="wave" d="M451 429Q506 401 565 416T670 425C743 408 763 490 810 352C853 219 870 430 901 474C927 509 946 388 992 399C1067 425 1095 115 1127 230S1168 528 1225 424C1250 382 1268 442 1310 415L1333 415"/>
+<g class="ripples" stroke="#d64315" stroke-width="6"><circle cx="434" cy="310" r="55"/><circle cx="434" cy="310" r="55"/></g>
+<g class="windows" fill="#ffe5a0"><circle cx="1449" cy="421" r="40"/><circle cx="1683" cy="411" r="44"/><circle cx="1849" cy="419" r="43"/><circle cx="2084" cy="417" r="43"/></g></svg>
+</div>
+<figcaption class="wrap"><button type="button" id="listen" data-replay="Play again" data-failure="Audio is unavailable here. The two peaks represent taps on a bowl."><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></g></svg><span>Hear the two taps</span></button>
+<a href="#story-1" id="sound-story">How did two taps become the opening of a story about coming home?<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></g></svg></a><span id="audio-report" role="status"></span></figcaption>
+</figure>
+</section>
+<section class="examples chapter" id="try" aria-labelledby="experience">
+<div class="wrap">
+<h2 id="experience">What comes back next time?</h2>
+<p class="intro-text">Pick a lesson. Change one detail and see which memory the agent can use.</p>
+<div class="stories" role="group" aria-label="Choose a story"><button aria-pressed="true" data-idx="0">Offline delivery</button><button aria-pressed="false" data-idx="1">Two taps</button><button aria-pressed="false" data-idx="2">Resume work</button></div>
+<article class="scene" id="story-0" aria-label="Offline delivery">
+<div class="context"><p class="field">Last time</p><p>Your photo album worked at home. On another computer, half the photos disappeared. You asked the agent to remember a check.</p><p class="field">This time</p><p class="situation" data-first="“Check this album before tomorrow’s offline exhibition.”" data-next="“Today I only need a web preview.”">“Check this album before tomorrow’s offline exhibition.”</p></div>
+<div class="answer"><p class="field"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></g></svg>What the agent can use</p>
+<div aria-live="polite"><blockquote data-first="Open every page on a computer that cannot access the original photos." data-next="The offline check stays out of this task.">Open every page on a computer that cannot access the original photos.</blockquote><p class="why" data-first="Source: the acceptance check you saved after the last delivery." data-next="You marked a web preview as an exception. The original lesson is still there.">Source: the acceptance check you saved after the last delivery.</p></div>
+<button class="switch" data-first="Switch to web preview" data-next="Return to offline delivery"><span>Switch to web preview</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></g></svg></button>
+</div>
+</article>
+<article class="scene" id="story-1" aria-label="Two taps">
+<div class="context"><p class="field">Last time</p><p>In March, you tagged two taps on Grandma’s bowl as a greeting.</p><p class="field">This time</p><p class="situation" data-first="In September, four recordings of people coming home need an opening greeting." data-next="You discover a microphone bumped the bowl and correct the March entry.">In September, four recordings of people coming home need an opening greeting.</p></div>
+<div class="answer"><p class="field"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></g></svg>What the agent can use</p>
+<div aria-live="polite"><blockquote data-first="What if we hear those two taps first, then the four arrivals?" data-next="The old opening suggestion is withdrawn.">What if we hear those two taps first, then the four arrivals?</blockquote><p class="why" data-first="A matching role connects two sources. You decide whether to use the suggestion." data-next="Changing the source invalidates a suggestion based on the old version.">A matching role connects two sources. You decide whether to use the suggestion.</p></div>
+<button class="switch" data-first="Correct the recording" data-next="Replay the original story"><span>Correct the recording</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></g></svg></button>
+</div>
+</article>
+<article class="scene" id="story-2" aria-label="Resume work">
+<div class="context"><p class="field">Last time</p><p>An agent saved a batch number and input version under the key export/cursor.</p><p class="field">This time</p><p class="situation" data-first="A new chat picks up the same job." data-next="The same key is requested in a different workspace with no saved progress.">A new chat picks up the same job.</p></div>
+<div class="answer"><p class="field"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></g></svg>What the agent can use</p>
+<div aria-live="polite"><blockquote data-first="Read the checkpoint for batch 17. Check the input version before starting batch 18." data-next="No checkpoint from the original project appears here.">Read the checkpoint for batch 17. Check the input version before starting batch 18.</blockquote><p class="why" data-first="A program can fetch structured data by key and decide whether to resume." data-next="Each workspace and profile has its own database.">A program can fetch structured data by key and decide whether to resume.</p></div>
+<button class="switch" data-first="Switch workspace" data-next="Return to the project"><span>Switch workspace</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></g></svg></button>
+</div>
+</article>
+<p class="note">Interactive examples use fictional data. This page cannot read your chats.</p>
+</div></section>
+<section class="setup chapter" id="start" aria-labelledby="start-title"><div class="wrap setup-grid">
+<div><h2 id="start-title">Try it with your agent.</h2><p>Download and unzip the release. Run the command in the folder containing the README with Node.js 24.13.0 or later. No npm install or API key required.</p><a class="download" href="https://github.com/phenomenoner/afterward-memory/releases/tag/v0.1.0" aria-label="Open release downloads v0.1.0"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></g></svg>Download v0.1.0</a></div>
+<div class="commands"><div class="modes" role="group" aria-label="Choose a local demo"><button aria-pressed="true">Terminal</button><button aria-pressed="false">Browser Studio</button></div>
+<div class="cmd"><div class="terminal"><code>node ./afterward.mjs demo</code><button class="copy" aria-label="Copy command" title="Copy command"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></g></svg></button></div><p>Replay the two taps with a temporary database. See the suggestion appear, then disappear after a correction.</p></div>
+<div class="cmd"><div class="terminal"><code>node ./afterward.mjs studio --demo</code><button class="copy" aria-label="Copy command" title="Copy command"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/></g></svg></button></div><p>Open the local URL printed in your terminal. Explore sources and corrections with synthetic data only. Press Ctrl+C to stop.</p></div>
+<p role="status" id="copy-report" data-done="Copied" data-fail="Command selected. Copy it manually."></p>
+<div class="links"><a class="line-link" href="https://github.com/phenomenoner/afterward-memory/blob/main/README.en.md#install-in-codex">Set up Codex<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 18 18 6M6 6h12v12"/></g></svg></a><a class="line-link" href="https://github.com/phenomenoner/afterward-memory/blob/main/AGENT-API.md">MCP & SDK guide<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 18 18 6M6 6h12v12"/></g></svg></a></div>
+</div>
+</div></section>
+<section class="architecture chapter" id="architecture" aria-labelledby="arch-title"><div class="wrap">
+<h2 id="arch-title">How does a memory return?</h2><p class="intro-text">The Codex plugin, Model Context Protocol (MCP) server, JavaScript SDK and management tools share one core. The host sets the workspace and limits what the agent can read.</p>
+<div class="diagram" role="img" aria-label="Your agent reaches local SQLite through the Afterward core. Only applicable evidence comes back."><div><svg viewBox="0 0 84 74" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="9" width="72" height="54" rx="6"/><path d="M6 22h72M22 34l9 8-9 8m17 0h16"/></g><circle cx="15" cy="15.5" r="2" fill="currentColor"/></svg><strong>Your agent</strong><span>Chooses what to keep</span></div><div><svg viewBox="0 0 44 34" fill="none" aria-hidden="true"><path fill="currentColor" d="M2 25C11 24 12 19 15 12s6-8 10 1 5 12 8 5c3-7 5-9 9-10v6c-4 2-4 12-10 15-9 5-12-13-13-12C16 24 13 30 2 31Z"/><circle cx="7" cy="12" r="3" fill="#dc4a1d"/><circle cx="35" cy="3.6" r="3" fill="#dc4a1d"/></svg><strong>Afterward core</strong><span>Checks scope and sources</span></div><div><svg viewBox="0 0 84 74" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="3.1" stroke-linejoin="round"><ellipse cx="42" cy="16" rx="31" ry="10"/><path d="M11 16v41a31 10 0 0 0 62 0V16M11 36a31 10 0 0 0 62 0"/></g><g fill="currentColor"><circle cx="24" cy="33" r="2.7"/><circle cx="24" cy="53" r="2.7"/></g></svg><strong>Local SQLite</strong><span>By workspace and profile</span></div><small>Relevant evidence returns</small></div>
+<ol><li><h3>Keep a lesson</h3><p>Save a source, conditions and exceptions. Programs can also store JSON or bytes.</p><code>observe</code></li><li><h3>Recall before acting</h3><p>Find candidates by query, role or vector. Request IDs and revisions first, then fetch only the values needed.</p><code>prepare → fetch</code></li><li><h3>Check and correct</h3><p>Inspect why a memory surfaced. Revising a source invalidates suggestions tied to the old version.</p><code>explain → revise</code></li></ol>
+</div></section>
+<section class="questions chapter" id="faq" aria-labelledby="faq-title"><div class="wrap"><h2 id="faq-title">Common questions</h2>
+<div><details><summary>What is Afterward Memory?</summary><p>Afterward Memory is an open-source local memory tool for Codex and other MCP-compatible AI agents. It helps them retrieve specific lessons across chats and trace each one to its source.</p></details>
+<details><summary>Does it read every previous chat?</summary><p>No. You, the agent or the host select what may be retained. A memory can inform a decision, but it cannot authorize an action.</p></details>
+<details><summary>Where does my data go?</summary><p>Afterward uses plaintext SQLite on your machine. The plugin itself makes no remote model calls. Content returned through MCP can reach your host and its model provider. Restrict filesystem access and keep secrets out.</p></details>
+<details><summary>Do I need a vector database or a paid API?</summary><p>No. SQLite FTS5 supports local text search. Conditions and roles can be matched locally too. You can supply vectors from your own embedding model. Separate host and model fees may apply.</p></details>
+<details><summary>Can I correct or delete memories?</summary><p>Yes. Corrections create new revisions and invalidate dependent suggestions. Preview the impact before confirming a forget operation. External backups, original files and past model contexts are separate.</p></details></div></div></section>
+</main>
+<footer><div class="wrap"><a class="logo" href="#top" aria-label="Afterward Memory"><svg viewBox="0 0 44 34" fill="none" aria-hidden="true"><path fill="currentColor" d="M2 25C11 24 12 19 15 12s6-8 10 1 5 12 8 5c3-7 5-9 9-10v6c-4 2-4 12-10 15-9 5-12-13-13-12C16 24 13 30 2 31Z"/><circle cx="7" cy="12" r="3" fill="#dc4a1d"/><circle cx="35" cy="3.6" r="3" fill="#dc4a1d"/></svg>Afterward<span>Memory</span></a><a href="https://github.com/phenomenoner/afterward-memory">Source code</a><a href="https://github.com/phenomenoner/afterward-memory/blob/main/LICENSE">MIT license</a><a href="#top">Back to top<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></g></svg></a></div></footer>
+</body></html>

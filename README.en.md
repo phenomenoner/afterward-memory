@@ -1,6 +1,6 @@
 # Afterward Memory · 後來
 
-[繁體中文](README.md) · **English** · [Download](https://github.com/phenomenoner/afterward-memory/releases/latest) · [Agent guide](plugins/afterward/skills/afterward/SKILL.md) · [MIT](LICENSE)
+[繁體中文](README.md) · **English** · [Interactive site](https://phenomenoner.github.io/afterward-memory/en/) · [Download](https://github.com/phenomenoner/afterward-memory/releases/latest) · [Agent guide](plugins/afterward/skills/afterward/SKILL.md) · [MIT](LICENSE)
 
 ![Two taps on a porcelain bowl become an audio waveform and four frames of lit windows](assets/two-taps.png)
 

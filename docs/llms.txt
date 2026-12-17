@@ -1,0 +1,20 @@
+# Afterward Memory · 後來
+
+> Open-source local memory for Codex and other Model Context Protocol (MCP) agents. Agents can retrieve scoped lessons, trace sources and revise entries. MIT license.
+
+## Product
+
+- [繁體中文](https://phenomenoner.github.io/afterward-memory/): 試用離線交付、來源更正和接續工作的互動例子，了解本機記憶的運作方式。
+- [English](https://phenomenoner.github.io/afterward-memory/en/): Interactive examples, setup, architecture and privacy.
+- [Source and releases](https://github.com/phenomenoner/afterward-memory): Project maintained by phenomenoner.
+
+## Primary documentation
+
+- [中文使用說明](https://github.com/phenomenoner/afterward-memory/blob/main/README.md): 安裝、工作區、權限與遺忘的範圍。
+- [English guide](https://github.com/phenomenoner/afterward-memory/blob/main/README.en.md): Requirements, integration and data boundaries.
+- [Agent API](https://github.com/phenomenoner/afterward-memory/blob/main/AGENT-API.md): Keys, revisions, state and lookup semantics.
+- [Agent skill](https://github.com/phenomenoner/afterward-memory/blob/main/plugins/afterward/skills/afterward/SKILL.md): Agent-facing usage guidance.
+
+## Data boundaries
+
+SQLite storage is local and plaintext, separated by workspace and profile. The plugin does not call a remote model. A host can send returned content to its model provider. Memories supply evidence and cannot grant permission. The website examples are fictional.

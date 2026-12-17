@@ -1,6 +1,6 @@
 # 後來 · Afterward Memory
 
-**繁體中文** · [English](README.en.md) · [下載 Release](https://github.com/phenomenoner/afterward-memory/releases/latest) · [Agent API](AGENT-API.md) · [MIT](LICENSE)
+**繁體中文** · [English](README.en.md) · [互動網站](https://phenomenoner.github.io/afterward-memory/) · [下載 Release](https://github.com/phenomenoner/afterward-memory/releases/latest) · [Agent API](AGENT-API.md) · [MIT](LICENSE)
 
 ![筷子輕敲碗沿，兩聲波形接上四戶人家的窗光](assets/two-taps.png)
 
