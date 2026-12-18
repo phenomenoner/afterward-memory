@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { scopeOf, ensure, readLevel } from './lib/runtime.mjs';
 import { validate, writes } from './lib/contract.mjs';
 import { transact, visible, visibleOne, present, erase, summary } from './lib/storage.mjs';
+import { encoderStatus, localEncoder, selectEncoder, warmLocalModel } from './lib/model.mjs';
 import { prepare } from './lib/recall.mjs';
 import { observe, revise, resolve, reflect, signal } from './lib/lifecycle.mjs';
 import { fetchValue, checkValues } from './lib/values.mjs';
@@ -37,7 +38,7 @@ export class Afterward {
   constructor(options={}) {
     this.#policy=scopeOf(options);
     this.#clock=options.clock ?? Date.now;
-    this.#encoder=options.encoder;
+    this.#encoder=['off','withhold'].includes(this.#policy.mode)?undefined:selectEncoder(options.encoder);
   }
 
   // Native SDK boundary. run("fetch") remains JSON-compatible for CLI and MCP.
@@ -60,7 +61,11 @@ export class Afterward {
     const now=this.#clock();
     ensure(Number.isSafeInteger(now), 'CLOCK','Expected a clock in Unix milliseconds.');
     const level=readLevel(policy,input.audience);
+    if (operation==='status') status.embedding=encoderStatus(this.#encoder);
     if (operation==='status' && !existsSync(policy.file)) return {...status,available:true,persisted:false,counts:{}};
+    if (this.#encoder===localEncoder && (operation==='reflect' ||
+      (['observe','revise'].includes(operation) && input.text && input.source!=='document' && input.kind!=='intention')))
+      warmLocalModel();
     return transact(policy,isWrite,(db,transient)=>{
       switch (operation) {
         case 'status': {

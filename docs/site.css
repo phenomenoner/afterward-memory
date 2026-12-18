@@ -78,7 +78,12 @@ figcaption a{gap:.4em;font-weight:600;line-height:1.45;max-width:55%}
 .examples .intro-text,.note,.why{color:#bfd5e2}
 .examples button:hover,.examples button[aria-pressed=true]{color:var(--tangerine)}
 .stories,.modes{display:flex;gap:2.2rem;border-bottom:1px solid #ffffff50;margin:2.7rem 0 0}
+.stories,.modes{flex-wrap:wrap;row-gap:.25rem}
 .scene{scroll-margin-top:9rem}
+.scene .context,.commands,.terminal code{min-width:0}
+.model-commands .terminal+p{margin:.6rem 0 1.5rem;font-size:.95rem}
+#story-3 .situation{font-family:Fraunces,serif;font-weight:650;font-size:clamp(1.35rem,2.1vw,2rem);line-height:1.26}
+#story-3 .why{max-width:51ch}
 .stories button,.modes button{padding:.7em 0 .8em;border-bottom:3px solid transparent;font-weight:650}
 .stories button[aria-pressed=true],.modes button[aria-pressed=true]{border-color:currentColor}
 .scene{display:grid;grid-template-columns:42% 1fr;padding:3rem 0;gap:6%;min-height:380px}
@@ -168,6 +173,11 @@ footer a:last-child svg{transform:rotate(-90deg);margin-left:.35em}
   h2{font-size:clamp(1.85rem,8vw,2.55rem);line-height:1.4}
   .intro-text{font-size:1.02rem}.stories{gap:1.35rem;margin-top:1.8rem}
   .stories button{font-size:.94rem;line-height:1.45}
+  :lang(en) .stories{display:grid;grid-template-columns:1fr 1fr;gap:.15rem .8rem}
+  :lang(en) .stories button{text-align:left}
+  .modes{gap:1.1rem}
+  .modes button{font-size:.94rem}
+  .stories:lang(zh-Hant){justify-content:space-between;gap:.45rem}
   .context{font-size:1.02rem}
   .diagram{flex-direction:column;gap:4.1rem;margin:2.6rem 0 3rem;padding:.5rem 0;width:100%;text-align:left}
   .diagram>div{display:grid;grid-template-columns:70px 1fr;column-gap:.75em;width:78%;margin:0}
@@ -185,6 +195,7 @@ footer a:last-child svg{transform:rotate(-90deg);margin-left:.35em}
 @media(max-width:375px){
   :lang(en) .actions .cta{padding-inline:.95em}:lang(en) .actions .cta svg{display:none}
   .tools{gap:.6em}.logo{font-size:1.17rem}.actions,:lang(en) .actions{gap:.75rem;font-size:.84rem}
+  .modes{gap:.8rem}.modes button{font-size:.87rem}
   .stories{gap:.8rem}.stories button{font-size:.85rem}li{display:flex;flex-direction:column;align-items:start}
 }
 @media(prefers-reduced-motion:reduce){

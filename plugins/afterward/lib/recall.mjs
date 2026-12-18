@@ -1,3 +1,5 @@
+import { localEncoder } from './model.mjs';
+import { hasLocalIndex, indexLocalText } from './local-index.mjs';
 import { visible, summary } from './storage.mjs';
 import { ensure, normalize } from './runtime.mjs';
 import { normalized, encodeVector, decodeVector } from './values.mjs';
@@ -38,7 +40,7 @@ function vector(encoder, input) {
 }
 
 export function indexRecord(db, id, body, encoder, supplied) {
-  const row = db.prepare('SELECT seq,level FROM memory WHERE id=?').get(id);
+  const row = db.prepare('SELECT seq,level,id,kind,source FROM memory WHERE id=?').get(id);
   db.prepare('DELETE FROM words WHERE rowid=?').run(row.seq);
   db.prepare('DELETE FROM roles WHERE owner=?').run(id);
   db.prepare('DELETE FROM vectors WHERE owner=?').run(id);
@@ -48,7 +50,8 @@ export function indexRecord(db, id, body, encoder, supplied) {
   for (const direction of ['needs','offers']) {
     for (const item of body[direction]||[]) role.run(id,direction,normalize(item));
   }
-  if (supplied || encoder) {
+  if (encoder===localEncoder) indexLocalText(db,row,body.text);
+  if (supplied || (encoder && encoder!==localEncoder)) {
     const values=supplied?normalized(supplied.values):vector(encoder,full);
     const space=supplied?.space??encoder.name;
     const peer=db.prepare(`SELECT v.embedding FROM vectors v JOIN memory m ON v.owner=m.id
@@ -81,18 +84,24 @@ function candidates(db, level, now, arg, encoder) {
           WHERE r.side='offers' AND r.role IN (SELECT value FROM json_each(?)) ${permitted}
           ORDER BY m.changed DESC,m.seq DESC LIMIT 40`).all(level,now,roles,kind,kind)) put(row,'role',1);
   }
-  if (arg.embedding || (encoder && arg.query)) {
-    const q = arg.embedding ? normalized(arg.embedding.values) : vector(encoder,arg.query);
+  const local=!arg.embedding && encoder===localEncoder;
+  if (arg.embedding || (encoder && arg.query && (!local || hasLocalIndex(db)))) {
+    let q = arg.embedding ? normalized(arg.embedding.values) : local ? null : vector(encoder,arg.query);
     const space = arg.embedding?.space??encoder.name;
     const threshold = arg.embedding ? 0.76 : (encoder.threshold ?? 0.76);
     ensure(Number.isFinite(threshold) && threshold>=0 && threshold<=1,'ENCODER','Invalid similarity threshold.');
     // Screen by visibility inside this read transaction. Hydrate the winners only.
     const best = [];
     let compatible=false, incompatible=false;
-    const scan=db.prepare(visible+`SELECT m.seq,v.embedding FROM vectors v JOIN visible m ON m.id=v.owner
+    const scan=db.prepare(visible+`SELECT m.seq,v.embedding FROM ${local?'local_vectors':'vectors'} v JOIN visible m ON m.id=v.owner
         WHERE v.space=? ${permitted}`);
     scan.setReturnArrays(true);
     for (const [seq,bytes] of scan.iterate(level,now,space,kind,kind)) {
+      // Do not start the model for an empty scope or a caller with no visible candidates.
+      if (!q) {
+        q=localEncoder.embed(arg.query);
+        if (!q) break;
+      }
       const v = decodeVector(bytes);
       // Visibility tiers can be populated independently. A different dimension
       // must not suppress compatible results, or reveal an invisible peer.

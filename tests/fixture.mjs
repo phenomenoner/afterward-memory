@@ -16,7 +16,7 @@ export function fixture(t, overrides={}) {
       throw new Error('Unexpected test directory');
     rmSync(current,{recursive:true,maxRetries:2});
   });
-  const options={home,workspace,...overrides};
+  const options={home,workspace,encoder:false,...overrides};
   const fresh=(changes={})=>new Afterward({...options,...changes});
   const memory=fresh();
   const run=memory.run.bind(memory);

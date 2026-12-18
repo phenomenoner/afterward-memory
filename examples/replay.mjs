@@ -8,7 +8,7 @@ const parent=realpathSync(tmpdir());
 const home=mkdtempSync(join(parent,'afterward-replay-'));
 const query='家族影片的片頭要配什麼音樂？';
 let now=Date.parse('2026-03-01T08:00:00Z');
-const fresh=profile=>new Afterward({home,workspace:home,profile,clock:()=>now});
+const fresh=profile=>new Afterward({home,workspace:home,profile,encoder:false,clock:()=>now});
 const tell=(profile,text,extra={})=>fresh(profile).run('observe',{kind:'episode',source:'user',text,...extra});
 const recall=(profile,options={})=>fresh(profile).run('prepare',{query,...options}).cards;
 const address=({id,revision})=>({id,revision});

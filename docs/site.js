@@ -15,25 +15,28 @@ function selectGroup(buttons, panels, initial = 0) {
   return choose;
 }
 
-const chooseStory = selectGroup(all('.stories button'), all('.scene'));
+const stories = all('.stories button');
+const anchors = stories.map(b => '#story-' + b.dataset.idx);
+const chooseStory = selectGroup(stories, anchors.map(one));
 selectGroup(all('.modes button'), all('.cmd'));
 function openStory() {
-  const match = /^#story-([012])$/.exec(location.hash);
-  if (match) chooseStory(Number(match[1]));
+  const index = anchors.indexOf(location.hash);
+  if (index >= 0) chooseStory(index);
 }
 openStory();
 addEventListener('hashchange', openStory);
-all('.stories button').forEach((button, index) => button.addEventListener('click', () => {
-  history.replaceState(null, '', '#story-' + index);
+stories.forEach((button, index) => button.addEventListener('click', () => {
+  history.replaceState(null, '', anchors[index]);
   keepPosition();
 }));
 one('#sound-story').addEventListener('click', event => {
   event.preventDefault();
-  chooseStory(1);
+  const index = anchors.indexOf('#story-1');
+  chooseStory(index);
   if (location.hash !== '#story-1') history.pushState(null, '', '#story-1');
   keepPosition();
   one('#try').scrollIntoView();
-  all('.stories button')[1].focus({preventScroll:true});
+  stories[index].focus({preventScroll:true});
 });
 
 for (const panel of all('.scene')) {
@@ -45,6 +48,7 @@ for (const panel of all('.scene')) {
     panel.querySelectorAll('[data-first]').forEach(element => {
       const target = element === button ? button.querySelector('span') : element;
       target.textContent = element.dataset[key];
+      if (target.hasAttribute('data-result')) target.lang = changed ? document.documentElement.lang : 'zh-Hant';
     });
   });
 }
@@ -73,7 +77,7 @@ mast.addEventListener('focusout', event => {
 const language = one('.language');
 const alternate = language.href;
 function keepPosition() {
-  language.href = alternate + (['#try','#start','#architecture','#faq','#story-0','#story-1','#story-2'].includes(location.hash) ? location.hash : '');
+  language.href = alternate + (['#try','#start','#architecture','#faq',...anchors].includes(location.hash) ? location.hash : '');
 }
 keepPosition();
 addEventListener('hashchange', keepPosition);

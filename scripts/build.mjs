@@ -11,14 +11,15 @@ const plugin='plugins/afterward/';
 const pluginFiles=[
   '.codex-plugin/plugin.json','.mcp.json','bin/afterward.mjs','hooks/hooks.json',
   'index.mjs','package.json','skills/afterward/SKILL.md','studio/index.html','studio/studio.css','studio/studio.js',
-  ...['codex','contract','demo','lifecycle','recall','runtime','stdio','storage','studio','values'].map(n=>'lib/'+n+'.mjs'),
+  ...['codex','contract','demo','lifecycle','local-index','model','model-worker','recall','runtime','stdio','storage','studio','values'].map(n=>'lib/'+n+'.mjs'),
 ];
 const names=[
   '.agents/plugins/marketplace.json','README.md','README.en.md','LICENSE','AGENT-API.md',
   'assets/two-taps.png','afterward.mjs','package.json',
-  'examples/replay.mjs','examples/python_agent.py',
+  'examples/replay.mjs','examples/multilingual.mjs','examples/python_agent.py',
+  'scripts/model/package.json','scripts/model/package-lock.json','scripts/setup-model.mjs',
   ...['build','measure','local-turns','verify-codex','verify-studio'].map(n=>'scripts/'+n+'.mjs'),
-  ...['core.test','integration.test','values.test','studio.test','decisions.test','fixture'].map(n=>'tests/'+n+'.mjs'),
+  ...['core.test','integration.test','model.test','values.test','studio.test','decisions.test','fixture'].map(n=>'tests/'+n+'.mjs'),
   ...pluginFiles.map(n=>plugin+n),
 ].sort();
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');

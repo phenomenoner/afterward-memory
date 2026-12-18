@@ -9,7 +9,7 @@ import { scopeOf } from '../plugins/afterward/lib/runtime.mjs';
 
 const parent=realpathSync(tmpdir());
 const home=mkdtempSync(join(parent,'afterward-measure-'));
-const options={home,workspace:home};
+const options={home,workspace:home,encoder:false};
 const memory=new Afterward(options);
 let seed=173;
 function feature() {

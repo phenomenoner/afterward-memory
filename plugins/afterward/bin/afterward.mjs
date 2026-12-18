@@ -23,6 +23,8 @@ const help=`後來 Afterward ${pkg.version}  |  本機 Agent 記憶
   afterward resolve ID --revision N --outcome done --source tool --evidence "完成依據"
   afterward history ID                 僅限管理端的版本紀錄
   afterward forget ID                  先預覽，核對後附 --confirm DIGEST
+  afterward model                      檢查本機多語模型和實際推論狀態
+  afterward reindex                    為目前工作區與可見層級的舊文字補建向量
   afterward doctor | status            健康檢查或範圍摘要
   afterward config                     列印本工作區的 stdio MCP 設定
   afterward mcp --workspace PATH        啟動獨立 MCP
@@ -117,6 +119,18 @@ export async function main(argv=process.argv.slice(2)) {
   }
   const {params,values,config}=parse(op,args);
   if (values.help) {console.log(help);return;}
+  if (op==='model') {
+    const {modelStatus}=await import('../lib/model.mjs');
+    const result=modelStatus();
+    console.log(JSON.stringify(result,null,values.json?0:2));
+    if (result.state==='failed') process.exitCode=1;
+    return;
+  }
+  if (op==='reindex') {
+    const {reindex}=await import('../lib/local-index.mjs');
+    console.log(JSON.stringify(reindex(config),null,values.json?0:2));
+    return;
+  }
   if (op==='studio') {
     const {startStudio}=await import('../lib/studio.mjs');
     const studio=await startStudio(config,{demo:!!values.demo});

@@ -9,7 +9,7 @@ export function demo() {
   const parent=realpathSync(tmpdir());
   const home=mkdtempSync(join(parent,'afterward-demo-'));
   let now=Date.parse('2026-03-01T10:00:00+08:00');
-  const run=(operation,params)=>new Afterward({home,workspace:home,clock:()=>now}).run(operation,params);
+  const run=(operation,params)=>new Afterward({home,workspace:home,encoder:false,clock:()=>now}).run(operation,params);
   const record=(text,extra={})=>run('observe',{text,kind:'episode',source:'user',...extra});
   const q={query:'家族影片的片頭要配什麼音樂？'};
   try {

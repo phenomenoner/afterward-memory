@@ -1,11 +1,11 @@
 # Afterward Memory · 後來
 
-> Open-source local memory for Codex and other Model Context Protocol (MCP) agents. Agents can retrieve scoped lessons, trace sources and revise entries. MIT license.
+> Open-source local memory for Codex and other Model Context Protocol (MCP) agents. Hybrid search combines SQLite FTS5, local multilingual embeddings and role matches. Agents retrieve scoped lessons, trace sources and revise entries. MIT license.
 
 ## Product
 
-- [繁體中文](https://phenomenoner.github.io/afterward-memory/): 試用離線交付、來源更正和接續工作的互動例子，了解本機記憶的運作方式。
-- [English](https://phenomenoner.github.io/afterward-memory/en/): Interactive examples, setup, architecture and privacy.
+- [繁體中文](https://phenomenoner.github.io/afterward-memory/): 比較關鍵字與混合搜尋，用英文找回中文記憶，查看來源、更正與適用條件。
+- [English](https://phenomenoner.github.io/afterward-memory/en/): Compare keyword and hybrid search, try the multilingual example, and inspect architecture and privacy.
 - [Source and releases](https://github.com/phenomenoner/afterward-memory): Project maintained by phenomenoner.
 
 ## Primary documentation
@@ -14,6 +14,12 @@
 - [English guide](https://github.com/phenomenoner/afterward-memory/blob/main/README.en.md): Requirements, integration and data boundaries.
 - [Agent API](https://github.com/phenomenoner/afterward-memory/blob/main/AGENT-API.md): Keys, revisions, state and lookup semantics.
 - [Agent skill](https://github.com/phenomenoner/afterward-memory/blob/main/plugins/afterward/skills/afterward/SKILL.md): Agent-facing usage guidance.
+
+## Local multilingual search
+
+- [Install and run the example](https://github.com/phenomenoner/afterward-memory/blob/main/README.en.md#local-multilingual-hybrid-search). Use Node.js 24.13.0 or newer. Run `npm run setup:model` once, then `node ./examples/multilingual.mjs` in the source kit.
+- [Default model](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). Multilingual MiniLM supports 50 languages. Afterward uses a quantized ONNX model locally and stores 384-dimensional vectors in SQLite. No separate vector service is required.
+- [Latest release](https://github.com/phenomenoner/afterward-memory/releases/latest). The source kit includes the installer. Model weights are downloaded separately. Existing notes can be indexed with `node ./afterward.mjs reindex` in the correct workspace, profile and audience.
 
 ## Data boundaries
 

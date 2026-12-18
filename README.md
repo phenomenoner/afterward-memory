@@ -8,6 +8,8 @@
 
 **Afterward Memory 是給 Codex 與支援 Model Context Protocol（MCP）的 AI Agent 使用的本機長期記憶工具。** 它在 SQLite 裡保存有來源的經驗、約定與待辦，也接受 JSON、位元組和向量。程式可以只取需要的內容，使用者可以追查、修正與遺忘。採用 MIT 授權。
 
+記下「將會議改到下星期五的下午。」後，換個對話用英文問 *When is our meeting?*，Agent 也能找回中文原文。[試試本機多語混合搜尋](#本機多語混合搜尋) · [在網頁比較兩種搜尋方式](https://phenomenoner.github.io/afterward-memory/#story-3)
+
 > 三月，阿嬤敲兩下碗，叫大家回家吃飯。九月，住在四個城市的家人各錄了一聲「來了！」。現在你要剪片頭。
 >
 > 「如果讓那兩聲敲碗先響起來，接著才聽到四個人回家，會怎麼樣？」
@@ -31,14 +33,14 @@
 
 ## 先試用，不碰工作資料
 
-從 [Releases](https://github.com/phenomenoner/afterward-memory/releases/latest) 下載 `afterward-0.1.0.zip` 並解壓，或直接取得程式碼。
+從 [Releases](https://github.com/phenomenoner/afterward-memory/releases/latest) 下載 `afterward-<版本>.zip` 並解壓，或執行下列指令取得程式碼。
 
 ```sh
 git clone https://github.com/phenomenoner/afterward-memory.git
 cd afterward-memory
 ```
 
-使用具備內建 SQLite、FTS5 與 Intl.Segmenter 的 **Node.js 24.13.0 以上**。本版在 Windows 的 Node 24.13.0 上實測，不需要 npm install、API 金鑰、資料庫伺服器或遠端向量服務。以下命令從解壓後含有這份 README 的資料夾執行。
+使用具備內建 SQLite、FTS5 與 Intl.Segmenter 的 **Node.js 24.13.0 以上**。核心在 Windows 的 Node 24.13.0 上實測，無須安裝 npm 套件、提供 API 金鑰或架設資料庫伺服器。多語模型可另外安裝一次。以下命令從解壓後含有這份 README 的資料夾執行。
 
 ```powershell
 node --version
@@ -63,6 +65,43 @@ python ./examples/python_agent.py
 ```
 
 第一個對照兩種敲碗的意義、換素材後的默契和 Agent 從失敗中學到的檢查方式。第二個只需 Python 3.9 以上的標準函式庫，透過兩次全新的 MCP 連線，以 3 維特徵找回 8 個位元組並驗證雜湊。這些是固定情境重播，沒有呼叫生成模型。
+
+## 本機多語混合搜尋
+
+「會議」和「meeting」沒有相同字詞。Afterward 會同時找出字詞相符、語意相近和角色互補的記憶。找專案代號時，SQLite FTS5 能比對原字詞。換個說法或語言時，本機多語嵌入模型（embedding）能用向量比對意思。兩條路都可以查到同一筆原文，來源和使用條件仍然有效。
+
+安裝一次，同一位使用者的 CLI、MCP、SDK 和 Studio 即可共用模型。在含有 README 的目錄執行以下指令。
+
+```powershell
+npm run setup:model
+node ./afterward.mjs model
+node ./examples/multilingual.mjs
+```
+
+`model` 顯示 `ready` 代表本機推論成功。[多語範例](examples/multilingual.mjs) 在暫存工作區實際寫入一句中文，再用英文查詢，不讀取你的專案記憶。
+
+```text
+Question: When is our meeting?
+Keywords: 0
+Hybrid: 將會議改到下星期五的下午。
+Reason: embedding
+```
+
+這裡的 `embedding` 表示語意比對找到了原文。若中文關鍵字也命中，`reason` 還會包含 `words`。
+
+預設是 [多語 MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) 的 [量化 ONNX 版](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2)。模型卡列出 50 種語言。安裝時會從 Hugging Face 下載指定版本的模型和分詞器，驗證 SHA-256，並用 npm 安裝鎖定版本的 JavaScript 與 WebAssembly 套件。模型與分詞器合計約 135 MB。若檔案已備妥且 npm 快取完整，可用 `npm run setup:model -- --from PATH --offline`。
+
+### 已經有舊記憶嗎？
+
+重新連接 MCP 後，新寫入的一般文字記憶會自動建立 384 維向量。舊記憶仍可用關鍵字查詢。如需補建，將下方路徑換成實際工作區，再指定原有的 profile 和存取層級。
+
+```powershell
+node ./afterward.mjs reindex --workspace "D:\Projects\Example" --profile default --audience project
+```
+
+這個指令只處理該層級目前可見的文字，跳過文件、事件提醒和已完成索引的記憶。查詢不會自動下載檔案或回填舊資料。日常推論在本機執行，向量與記憶一同存放在 SQLite。模型最多處理開頭 128 個 token，全文檢索仍涵蓋完整文字。語意相近的結果仍須通過原有的存取和使用條件。
+
+要關閉自動向量搜尋，在啟動程式之前設定 `$env:AFTERWARD_EMBEDDING = "off"`。移除設定或改為 `local` 即可恢復。缺少模型或推論失敗時仍能用關鍵字、角色和手動向量。Codex 送出提示時只做快速關鍵字與事件檢查，完整搜尋由 `afterward_prepare` 執行。
 
 ## 選擇接入方式
 
@@ -157,7 +196,7 @@ node ./afterward.mjs studio --workspace "$project"
 
 ## 常見問題
 
-**需要先架好向量資料庫嗎？** 不需要。中文斷詞、FTS5、角色配對、修正與提醒都能本機運作。若已有嵌入模型，直接傳入所產生的向量即可。
+**需要先架好向量資料庫嗎？** 不需要。中文斷詞、FTS5、角色配對、修正與提醒都能本機運作。安裝預設多語模型後，文字可同時用關鍵字和語意搜尋。也可以傳入自有模型產生的向量。SQLite 會逐筆比對同一向量空間內的可見候選。若查詢變慢，先量測模型推論和向量比對各花多久，再評估是否需要建立近似最近鄰索引。
 
 **它會自己閱讀所有舊對話嗎？** 預設不會。由使用者、Agent 或宿主挑選獲准保留的內容。請勿把未審核的對話、權杖或第三人資料整批塞進模型。
 
@@ -177,7 +216,7 @@ node ./scripts/verify-studio.mjs
 node ./scripts/verify-codex.mjs
 ```
 
-- `npm test` 使用臨時資料庫，涵蓋核心、stdio、機器狀態、存取限制及本機管理服務。`npm run build` 只收錄明確列出的原始碼與文件，產生 `out/afterward-0.1.0.zip`、SHA-256 檔與封裝內的檔案雜湊清單。
+- `npm test` 使用臨時資料庫，涵蓋核心、stdio、機器狀態、存取限制及本機管理服務。`npm run build` 只收錄明確列出的原始碼與文件，產生 `out/afterward-<版本>.zip`、SHA-256 檔與封裝內的檔案雜湊清單。
 - `measure.mjs` 寫入 1,000 筆合成記憶，再各測 100 次鍵名、文字、128 維向量查詢。量的是本機 SDK 操作，包含每次開啟 SQLite 的時間。
 - 瀏覽器檢查需要已安裝的 Chrome、Edge 或 Chromium，可用 `AFTERWARD_BROWSER` 指定執行檔。使用隔離的瀏覽器設定與示範資料。
 - Codex 檢查需要 Codex CLI，可用 `AFTERWARD_CODEX_BIN` 指定原生執行檔。檢查會使用隔離的臨時主目錄、本機 marketplace、已安裝的 hook 命令和 app-server，預設以合成事件驗證。

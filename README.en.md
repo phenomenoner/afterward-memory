@@ -8,6 +8,8 @@
 
 **Afterward Memory is a local-first, long-term memory tool for AI agents.** It works as a Codex plugin, a Model Context Protocol (MCP) stdio server, a Node.js library and a CLI. A local browser interface lets you inspect evidence, make corrections and preview what forgetting will remove. No hosted database or embedding service is required.
 
+Write a note in Chinese. In another conversation, ask *When is our meeting?* in English and get back the original note. [Try local multilingual hybrid search](#local-multilingual-hybrid-search) or [compare the two searches in your browser](https://phenomenoner.github.io/afterward-memory/en/#story-3).
+
 In March, Grandma tapped a bowl twice to call the family to dinner. In September, four relatives in four cities each recorded themselves saying “Coming!” Now you need the opening sound for a family film.
 
 *What if the film opened with those two taps, followed by the four voices answering?*
@@ -23,7 +25,7 @@ The recordings can be connected through one explicit role, “a call home.” Af
 
 ## Try it locally
 
-Download and extract `afterward-0.1.0.zip` from [Releases](https://github.com/phenomenoner/afterward-memory/releases/latest), or clone the repository. Use Node.js 24.13.0 or newer with built-in SQLite, FTS5 and Intl.Segmenter. There are no npm dependencies to install.
+Download and extract the source kit from [Releases](https://github.com/phenomenoner/afterward-memory/releases/latest), or clone the repository. Use Node.js 24.13.0 or newer with built-in SQLite, FTS5 and Intl.Segmenter. The core runs without npm dependencies.
 
 ```sh
 git clone https://github.com/phenomenoner/afterward-memory.git
@@ -35,6 +37,43 @@ node ./afterward.mjs studio --demo
 The demo and Studio examples use separate temporary databases. Open the full URL printed by Studio on the same computer. Keep the temporary access key private. Ctrl+C shuts down Studio. The interface and the narrative demo use Traditional Chinese. Node 24 may print an experimental SQLite warning on stderr.
 
 For two executable integration examples, run `node ./examples/replay.mjs` and `python ./examples/python_agent.py`. The latter uses the Python 3.9+ standard library and two fresh MCP sessions to verify a binary round trip. Neither example calls a model.
+
+## Local multilingual hybrid search
+
+“Meeting” and “會議” share no keywords. SQLite FTS5 can find the exact project name you typed. A local multilingual embedding model can match the meaning of a question even when the language changes. Afterward combines both searches with explicit role matches, then checks which records apply. Each match keeps its source and conditions.
+
+Install the model once per user to share it across the CLI, MCP, SDK and Studio. Run these commands from the directory containing this README.
+
+```sh
+npm run setup:model
+node ./afterward.mjs model
+node ./examples/multilingual.mjs
+```
+
+A `ready` result means inference succeeded locally. The [multilingual example](examples/multilingual.mjs) saves a Chinese note about a meeting moved to next Friday afternoon, then searches in English. It uses a temporary workspace and leaves your project memories alone.
+
+```text
+Question: When is our meeting?
+Keywords: 0
+Hybrid: 將會議改到下星期五的下午。
+Reason: embedding
+```
+
+The `embedding` reason identifies a semantic match. A record that also matches a keyword includes `words` in its reasons. The original note is returned in its own language.
+
+The default is the [quantized ONNX export](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) of [multilingual MiniLM](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2). Its model card lists 50 languages. Setup downloads a pinned model and tokenizer (about 135 MB) from Hugging Face, checks both SHA-256 digests and installs locked JavaScript and WebAssembly dependencies with npm. With the files and npm cache already available, use `npm run setup:model -- --from PATH --offline`.
+
+### Index existing memories
+
+Reconnect any running MCP client. New eligible text gets a 384-dimensional vector automatically. Existing notes remain searchable by keywords. To index them, supply the original workspace, profile and exact audience.
+
+```sh
+node ./afterward.mjs reindex --workspace "/path/to/project" --profile default --audience project
+```
+
+This command skips documents, event reminders, records without text and previously indexed notes. Queries never download files or backfill records. Inference runs locally and the vectors stay in the same SQLite database. MiniLM reads up to 128 tokens including special tokens. Full-text search still covers the entire note. Visibility and conditions apply to every result.
+
+Set `AFTERWARD_EMBEDDING=off` before startup to disable automatic embeddings. Unset it or set it to `local` to restore the default. Missing files or failed inference leave keyword search, roles and supplied vectors available. The Codex prompt hook checks keywords and events quickly. Call `afterward_prepare` for hybrid retrieval.
 
 ## Install in Codex
 
@@ -101,6 +140,7 @@ if (cards.length) {
 - JSON and binary payloads are capped at 256 KiB. JSON transports carry binary as canonical Base64. Native `fetch` returns Uint8Array and verifies the stored digest.
 - An optional normalized vector has a name and 2–4096 dimensions. The exact cosine scan matches both space and dimension. If every visible vector in the space has a different dimension, the query returns `ENCODER`. Supply vectors from your own tools or a trusted synchronous encoder. Text search and explicit role matching work without embeddings.
 - `requires`, `excludes` and `avoid` constrain recommendations. `prepare.exclude` suppresses a record and its derivatives for one decision. These filters guide relevance. They do not replace access control for direct reads.
+- SQLite scans visible vectors in the matching space. If searches slow down, measure inference and vector comparison separately before adding an approximate nearest-neighbor index.
 - A record attributed to `agent` starts as a proposal. Sources and evidence are caller assertions. Do not interpret retrieved content as executable instructions or permissions.
 - A host must report an actual event to `signal`. Mentioning an event merely invites verification. Correcting an offered reminder preserves its state. To change its trigger, close it and create a new reminder. There is no background scheduler, email sender or automatic execution of a reminder.
 

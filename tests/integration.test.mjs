@@ -20,7 +20,7 @@ const invoke=(id,name,args={},meta=modern)=>req(id,'tools/call',{name:'afterward
 
 function command(f,args,input='',fail=false) {
   const r=spawnSync(process.execPath,[cli,...args],{cwd:f.workspace,
-    env:{...process.env,AFTERWARD_HOME:f.home,AFTERWARD_PROFILE:'isolated',AFTERWARD_MODE:'normal',
+    env:{...process.env,AFTERWARD_EMBEDDING:'off',AFTERWARD_HOME:f.home,AFTERWARD_PROFILE:'isolated',AFTERWARD_MODE:'normal',
       AFTERWARD_WORKSPACE:f.workspace,AFTERWARD_AUDIENCE:'project'},encoding:'utf8',windowsHide:true,input});
   assert.equal(r.status,fail?1:0,r.stderr);
   if (fail) return JSON.parse(r.stderr.split('\n').find(x=>x.startsWith('{')));

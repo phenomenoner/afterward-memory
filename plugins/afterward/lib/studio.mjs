@@ -41,7 +41,7 @@ function seed(memory) {
 function temporaryDemo() {
   const parent=realpathSync(tmpdir());
   const home=mkdtempSync(join(parent,'afterward-studio-'));
-  const memory=new Afterward({workspace:home,home});
+  const memory=new Afterward({workspace:home,home,encoder:false});
   const dispose=()=>{
     if(process.env.AFTERWARD_KEEP_TEST_OUTPUT==='1') return;
     const path=realpathSync(home);
