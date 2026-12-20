@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>「掛囉」之後的三秒｜後來 · Afterward Memory</title>
 <style>
 :root {
@@ -47,9 +47,9 @@ button[aria-pressed="true"] {background: var(--ink); color: var(--paper); border
 button[aria-pressed="true"]::before {content: "✓ "; font-weight: bold}
 figure {background: var(--sand); border-radius: 14px; padding: 1rem clamp(12px, 3vw, 28px)}
 figcaption {font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem}
-.tape, .labels {display: grid; grid-template-columns: 43% 57%; gap: 0}
-.tape {margin: .6rem 0 .35rem; min-height: 96px}
-.voice {display: flex; align-items: center; justify-content: space-between; padding-right: 8%}
+.tape, .labels {display: grid; grid-template-columns: 2.1fr 3fr; gap: 0}
+.tape {position: relative; margin: .6rem 0 .35rem; min-height: 96px}
+.voice {display: flex; align-items: center; justify-content: space-between}
 .voice i {width: 1.16%; border-radius: 2px; background: var(--ink)}
 .rest {border-left: 1px dashed var(--muted); position: relative; display: grid; justify-items: center; padding-top: 4px}
 .rest::after {content: ""; position: absolute; left: 5%; right: 2%; top: 50%; height: 2px; background: var(--rust)}
@@ -58,6 +58,17 @@ figcaption {font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wra
 [data-take="check"] .rest::after {height: 0; border-top: 2px dotted var(--rust)}
 .rest span {font-size: .84rem; font-weight: 650; background: var(--sand); align-self: start; padding-inline: .3rem}
 .labels {text-align: center; font-size: .95rem}
+.labels span {text-wrap: balance}
+.labels .words {white-space: nowrap}
+.head {position: absolute; inset-block: 0; left: 0; width: 2px; background: var(--rust); pointer-events: none}
+.head::before {content: ""; position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; background: var(--rust); border-radius: 50%}
+.listening {display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .7rem; margin-top: .95rem}
+[data-audio] {font-size: .9rem; line-height: 1.45; font-variant-numeric: tabular-nums; background: var(--paper)}
+[data-audio]::before {content: "▶"; display: inline-block; margin-right: .46em; font-size: .85em}
+[data-audio][aria-pressed="true"]::before {content: "■"}
+#listening-status {font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums}
+.daughter {margin-top: .5rem}
+#voice-error {color: var(--rust); margin-top: .5rem}
 dl {display: grid; gap: .7rem; margin: 1.2rem 0}
 dl div {display: grid; grid-template-columns: 8em 1fr; gap: .45rem; align-items: baseline}
 .actions {border-top: 1px solid var(--rule); padding-top: 1.1rem}
@@ -71,6 +82,10 @@ footer {border-top: 1px solid var(--rule); margin-top: 1.7rem; padding-bottom: 2
   .roles {gap: .4rem}
   button {padding: .4rem .8rem}
   .roles button {font-size: .93rem}
+  .listening {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .5rem}
+  .listening button {font-size: .86rem; padding-inline: .25rem; border-radius: 14px; text-wrap: balance}
+  .listening button span {display: block}
+  #listening-status {grid-column: 1 / -1}
 }
 @media print {
   :root {font-size: 12pt}
@@ -85,7 +100,7 @@ footer {border-top: 1px solid var(--rule); margin-top: 1.7rem; padding-bottom: 2
   <div class="intro">
     <h1>「掛囉」之後的<em>三秒</em></h1>
     <p>「媽媽這通電話，可以再剪短一點嗎？」</p>
-    <p>同一段錄音，交給三位經歷不同的剪輯夥伴。先看看各自怎麼剪，再揭曉這三秒的來由。</p>
+    <p>同一段電話，三位經歷不同的剪輯夥伴。先聽兩種剪法，再揭曉這三秒的來由。</p>
   </div>
   <noscript>這份離線示意需要 JavaScript 才能切換情境。文字版收錄在同一資料夾的 README.md。</noscript>
   <section aria-labelledby="perspective">
@@ -96,12 +111,19 @@ footer {border-top: 1px solid var(--rule); margin-top: 1.7rem; padding-bottom: 2
       <button type="button" data-perspective="past" aria-pressed="false">一起剪過片</button>
     </div>
     <figure>
-      <figcaption><span>通話片尾</span><span>聲音示意，無實際錄音</span></figcaption>
+      <figcaption><span>通話片尾</span><span>AI 合成語音 · GPT-Live 1.2</span></figcaption>
       <div class="tape" aria-hidden="true">
         <div class="voice"></div>
         <div class="rest"><span data-field="marker"></span></div>
+        <span class="head" hidden></span>
       </div>
-      <div class="labels"><span>路上小心，掛囉。</span><span>安靜了 3 秒</span></div>
+      <div class="labels"><span><span class="words">路上小心喔，</span><wbr><span class="words">掛囉。</span></span><span>安靜了 3 秒</span></div>
+      <div class="listening" role="group" aria-label="試聽兩種剪法，再按一次停止">
+        <button type="button" data-audio="wait" aria-pressed="false">保留停頓 <span>5.1 秒</span></button>
+        <button type="button" data-audio="cut" aria-pressed="false">剪掉停頓 <span>2.1 秒</span></button>
+        <span id="listening-status" role="status">同一段人聲</span>
+      </div>
+      <p id="voice-error" role="alert" hidden>音檔無法播放。請確認本頁與 audio 資料夾放在一起。仍可閱讀下方的判斷。</p>
     </figure>
     <dl aria-live="polite" aria-atomic="true">
       <div><dt>當時知道的</dt><dd data-field="known"></dd></div>
@@ -115,13 +137,13 @@ footer {border-top: 1px solid var(--rule); margin-top: 1.7rem; padding-bottom: 2
   <div aria-live="polite" aria-atomic="true">
     <section id="later" aria-label="後來才知道的事" hidden>
       <dl>
-        <div><dt data-field="who"></dt><dd data-field="truth"></dd></div>
+        <div><dt data-field="who"></dt><dd><span data-field="truth"></span><br><button type="button" class="daughter" data-audio="daughter" aria-pressed="false" hidden>聽女兒說 · 7.2 秒</button></dd></div>
         <div><dt>現在的決定</dt><dd data-field="choice"></dd></div>
       </dl>
       <aside><h2>留給下一位夥伴的提案</h2><p data-field="lesson"></p></aside>
     </section>
   </div>
-  <footer>虛構情境與預寫回應。切換視角只改變本頁的顯示，不會讀寫記憶或呼叫模型。</footer>
+  <footer>虛構情境與預寫回應。兩個角色都使用 AI 合成語音。試聽在本機播放，不會開啟麥克風、讀寫記憶或呼叫模型。</footer>
 </main>
 <script>
 'use strict';
@@ -161,12 +183,74 @@ const outcomes = {
   }
 };
 const voice = root.querySelector('.voice');
-const levels = [4,8,29,41,22,43,60,22,13,5,4,13,31,55,40,16,27,33,20,12,5,4,3,5,13,21,52,73,51,24,39,33,20,11,5,3,4,8,19,44,65,75,59,33,20,15,11,8,5,4];
+// Equal time bins of the spoken clip, scaled for display.
+const levels = [8,8,8,8,8,9,40,55,53,46,29,48,56,46,44,27,27,44,46,36,26,23,33,43,45,45,47,49,48,49,50,51,37,11,32,53,53,52,47,39,44,47,49,48,48,48,45,44,40,32,15,9,9,9,9,8];
 for (const level of levels) {
   const bar = document.createElement('i');
   bar.style.height = level + '%';
   voice.appendChild(bar);
 }
+const clips = {
+  wait: 'audio/wait.wav',
+  cut: 'audio/hang-up.wav',
+  daughter: 'audio/daughter.wav'
+};
+const head = root.querySelector('.head');
+const statusLine = document.getElementById('listening-status');
+const voiceError = document.getElementById('voice-error');
+const daughter = root.querySelector('[data-audio="daughter"]');
+let playing = null;
+let frame = 0;
+function stopAudio(message = '同一段人聲') {
+  if (playing) {
+    const {audio, button} = playing;
+    playing = null;
+    cancelAnimationFrame(frame);
+    audio.pause();
+    button.setAttribute('aria-pressed', 'false');
+  }
+  head.hidden = true;
+  statusLine.textContent = message;
+  const decision = outcomes[ending] || profiles[who];
+  root.dataset.take = decision.take;
+  field('marker').textContent = decision.label;
+}
+function playClip(button) {
+  const toggleOff = playing?.button === button;
+  stopAudio();
+  voiceError.hidden = true;
+  const key = button.dataset.audio;
+  if (toggleOff || (key === 'daughter' && ending !== 'family')) return;
+  const audio = new Audio(clips[key]);
+  playing = {audio, button};
+  if (key !== 'daughter') root.dataset.take = key === 'wait' ? 'keep' : 'remove';
+  const valid = () => playing?.audio === audio;
+  const fail = () => {
+    if (!valid()) return;
+    stopAudio('播放失敗');
+    voiceError.hidden = false;
+  };
+  const draw = () => {
+    if (!valid() || key === 'daughter') return;
+    const now = audio.currentTime;
+    head.hidden = false;
+    head.style.left = Math.min(100, now / 5.1 * 100) + '%';
+    field('marker').textContent = now < 2.1 ? (key === 'wait' ? '試聽 · 保留' : '試聽 · 剪掉')
+      : '安靜 ' + Math.min(3, now - 2.1).toFixed(1) + ' 秒';
+    frame = requestAnimationFrame(draw);
+  };
+  audio.addEventListener('ended', () => {
+    if (valid()) stopAudio(key === 'wait' ? '已聽完三秒停頓' : key === 'cut' ? '已聽完短版' : '已聽完女兒的說法');
+  }, {once:true});
+  audio.addEventListener('error', fail, {once:true});
+  button.setAttribute('aria-pressed', 'true');
+  statusLine.textContent = key === 'daughter' ? '女兒的回憶' : '再按一次停止';
+  audio.play().then(draw).catch(fail);
+}
+for (const button of root.querySelectorAll('[data-audio]')) {
+  button.addEventListener('click', () => playClip(button));
+}
+window.addEventListener('pagehide', () => stopAudio());
 const buttons = root.querySelectorAll('[data-perspective]');
 const disclose = root.querySelector('[data-act="disclose"]');
 const alternate = root.querySelector('[data-act="alternate"]');
@@ -174,16 +258,17 @@ const later = document.getElementById('later');
 let who = 'new';
 let ending = null;
 function render() {
+  stopAudio();
+  voiceError.hidden = true;
   const p = profiles[who];
   const o = outcomes[ending];
   for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.perspective === who));
   field('known').textContent = p.known;
   field('first').textContent = p.first;
-  root.dataset.take = (o || p).take;
-  field('marker').textContent = (o || p).label;
   disclose.textContent = o ? '回到當時' : '揭曉這三秒的來由';
   disclose.setAttribute('aria-expanded', String(Boolean(o)));
   alternate.hidden = later.hidden = !o;
+  daughter.hidden = ending !== 'family';
   for (const key of ['who','truth','choice','lesson']) field(key).textContent = o ? o[key] : '';
 }
 for (const button of buttons) {
