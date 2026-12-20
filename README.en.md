@@ -23,6 +23,16 @@ The recordings can be connected through one explicit role, “a call home.” Af
 | One agent processed 17 chunks. | Read its typed cursor by key, verify the revision, and resume. Stale writes fail. |
 | A project now needs a public version. | Limit retrieval to public evidence, including the sources of a suggestion. |
 
+## Can we share a memory and still have a first impression?
+
+In March, two people end a phone call. In April, someone edits the recording. In June, a family member explains the pause after goodbye. That detail can change how the editor hears March. The first cut in April deserves to be remembered on its own terms.
+
+We picture shared experience as a seabed. Different questions bring different things to the surface. Afterward separates when something happened, when it was recorded and when each person received it. Keep a first judgment, pass on a useful check without the old answer, and see which evidence changed a decision. Three people describing one screenshot still have just one screenshot.
+
+[Listen to both endings](https://phenomenoner.github.io/afterward-memory/en/#first-look) · [Use perspectives](PERSPECTIVES.md#using-perspectives) · [Run the two-client example](examples/perspectives.mjs)
+
+Run `node ./afterward.mjs studio --demo` and choose **視角與初判** to explore a disposable example. Creating the first perspective in your own workspace switches its database to format 3. Update all clients before doing so. Use separate contexts and restrict other tools if a first impression matters.
+
 ## Try it locally
 
 Download and extract the source kit from [Releases](https://github.com/phenomenoner/afterward-memory/releases/latest), or clone the repository. Use Node.js 24.13.0 or newer with built-in SQLite, FTS5 and Intl.Segmenter. The core runs without npm dependencies.
@@ -75,6 +85,12 @@ This command skips documents, event reminders, records without text and previous
 
 Set `AFTERWARD_EMBEDDING=off` before startup to disable automatic embeddings. Unset it or set it to `local` to restore the default. Missing files or failed inference leave keyword search, roles and supplied vectors available. The Codex prompt hook checks keywords and events quickly. Call `afterward_prepare` for hybrid retrieval.
 
+## Upgrade without losing memory
+
+Pause writers and run `npm run upgrade:codex` from the new kit at the registered `afterward-local` path. This verifies a local backup of all scopes before updating the plugin, then checks the installation and compares the memory file hashes. Check both hooks and open a new conversation. Normal updates use existing data directly.
+
+For a manual snapshot run `node ./afterward.mjs backup --audience private --all`. The `import` command previews missing scopes and skips existing folders. Use another private data home to compare older records. Plaintext snapshots may contain material forgotten since capture. See [upgrades and recovery](UPGRADING.md#upgrades-and-recovery) for verification, restore commands and the compatibility tests required by the build.
+
 ## Install in Codex
 
 Keep the repository or extracted directory in a durable location. Check the [data directory permissions](#privacy-and-control) first, especially on shared machines and secondary drives. From the repository root, run these commands in PowerShell.
@@ -91,7 +107,7 @@ In a POSIX shell use `codex plugin marketplace add "$PWD"` for the first command
 
 `SessionStart` creates an initial binding. `UserPromptSubmit` ties a turn to its workspace, applies privacy controls and can provide a fixed hint to look up a record or verify a pending event. The hint contains no stored excerpts. The agent must call a tool to write a memory. Codex supplies both thread and turn identifiers. A thread ID alone, a missing prompt event, an expired binding or a mismatched turn returns `UNBOUND`. Check hook trust and submit a fresh prompt.
 
-Ask the agent to call `afterward_status` in a new conversation. Check for `"binding":"codex-turn"` and verify the workspace fingerprint, audience and mode. With Node.js 24.13.0 and the Windows desktop app's bundled Codex 0.178.0-alpha.5, the test client discovered ten MCP tools and made seven calls across five offline turns. Process startup can add latency on busy machines.
+Ask the agent to call `afterward_status` in a new conversation. Check for `"binding":"codex-turn"` and verify the workspace fingerprint, audience and mode. With Node.js 24.13.0 and the Windows desktop app's bundled Codex 0.179.0-alpha.5.1, the test client discovered 16 MCP tools and made 12 calls across seven offline turns. Process startup can add latency on busy machines.
 
 If an existing conversation still runs an older MCP process after an update, open a new conversation. Incompatible prompt bindings are rejected. Your stored memories remain in place.
 
@@ -166,7 +182,7 @@ Use `studio --workspace "/absolute/path/to/project"` or the local CLI for owner 
 
 Run `npm test` for local tests and `npm run build` for the ZIP and SHA-256 file. `node ./scripts/measure.mjs` exercises 1,000 synthetic records and 100 queries of each type. `node ./scripts/verify-studio.mjs` runs a headless installed Chromium browser with a temporary profile.
 
-`node ./scripts/verify-codex.mjs` uses an isolated Codex home, an installed local plugin, synthetic hook events and the real app-server. After reviewing the source, add `--test-turn` to check access before trust and register the two verified hook hashes inside the test home only. Five offline turns use a fixed loopback response to test a missed hook, a privacy change within a thread, binary recall and workspace isolation. The test also checks that a late call is blocked. These checks do not measure model quality.
+`node ./scripts/verify-codex.mjs` uses an isolated Codex home, an installed local plugin, synthetic hook events and the real app-server. After reviewing the source, add `--test-turn` to check access before trust and register the two verified hook hashes inside the test home only. Seven offline turns use a fixed loopback response to test a missed hook, a privacy change within a thread, binary recall, workspace isolation, a restricted first judgment and a later method handoff. The test also checks that a late call is blocked. These checks do not measure model quality.
 
 ## License
 

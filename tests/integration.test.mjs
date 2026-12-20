@@ -40,7 +40,7 @@ test('real stdio honors legacy initialization, fields, tool validation, and CLI 
   assert.deepEqual(a.map(x=>x.id),[1,2,3,4,5,6,7,8]);
   assert.equal(a[0].error.code,-32600);
   assert.equal(a[1].result.protocolVersion,'2025-11-25');
-  assert.equal(a[3].result.tools.length,10);
+  assert.equal(a[3].result.tools.length,16);
   assert(a[3].result.tools.every(x=>x.inputSchema.additionalProperties===false));
   assert.equal(a[4].result.isError,false);
   assert.equal(a[5].result.isError,true);
@@ -91,7 +91,7 @@ test('modern metadata on every call, discovery, input framing, errors and no han
   assert.equal(a[3].error.code,-32022);
   assert.equal(a[4].result.structuredContent.persisted,false);
   assert.equal(a[5].error.code,-32600);
-  assert.equal(a[6].result.tools.length,10);
+  assert.equal(a[6].result.tools.length,16);
   for (const item of a.filter(x=>x.result?.supportedVersions || x.result?.tools)) {
     assert.equal(item.result.ttlMs,0);
     assert.equal(item.result.cacheScope,'private');

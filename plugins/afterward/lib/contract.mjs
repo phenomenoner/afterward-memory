@@ -39,6 +39,14 @@ const details = {
   when: object({ event, all: list('All these state labels must be present.') }, ['event']),
 };
 const inspect = { id, audience };
+const perspective = str(36,'Perspective ID. Omit only on a host already bound to one perspective.',{pattern:id.pattern});
+const expected = {...version,description:'Current perspective revision from replay. Recheck after each change.'};
+const asOf = {...time,description:'Include steps delivered by this time, subject to current permissions.'};
+const method = object({
+  applies:str(240,'When the method applies.'),
+  action:str(400,'The transferable check. Leave out the previous story and answer.'),
+  except:str(240,'A counterexample that changes the action.'),
+},['applies','action','except']);
 const observed = {
   kind, source: choice(['user', 'tool', 'agent', 'document'], 'Actual source, not the narrator. Agent thoughts stay proposals.'),
   key, ...details,
@@ -74,6 +82,30 @@ export const definitions = {
     ['id','revision','outcome','evidence','source'])],
   signal: ['Report an observed event and all present labels. Offers each matching outstanding reminder once, without performing its action.',
     object({ event, facts: list('Observed state labels.', undefined, 48) }, ['event'])],
+  perspective: ['Open a separate timeline with neutral labels. To limit reads, bind a fresh host to the returned ID before showing it any history.',
+    object({subject:str(120,'Neutral case label shared across participants.'),participant:str(64,'Pseudonym for this participant.'),
+      exposure:choice(['fresh','exposed','unknown','reconstruction'],'Host report of prior exposure. Unknown by default. Never claim a blind trial from this alone.'),
+      opening:choice(['material','method','full'],'Allowed before the first judgment. Current material only, also a method, or also history. Default material.')},
+    ['subject','participant'])],
+  perspectives: ['Find accessible perspectives. Owner context only. Keep past judgments out of a fresh context.',
+    object({audience,limit:int(1,50),offset:int(0,10000000)})],
+  deliver: ['Explicitly release one permitted version to a perspective and record its receipt. Use method to share only an approved practice. This does not prove adoption.',
+    object({perspective,expected,id,revision:version,
+      share:choice(['material','history','method'],'Current source, prior evidence or method only. Never label an old answer as current material.'),
+      via:choice(['participated','handoff','tool','inference'],'How this participant obtained it. Methods are always handoffs.'),
+      facts:list('Observed conditions for this release. Checked against the full lineage.',undefined,48),
+      method},['perspective','expected','id','revision','share','via'])],
+  judge: ['Append a brief first judgment, later interpretation with new receipts, or explicit correction. No private reasoning or whole prompts. Cite receipt IDs from replay.',
+    object({perspective,expected,stage:choice(['first','later','correction'],'First once, later after receiving evidence, correction to amend a judgment.'),
+      choice:str(240,'What to do now.'),reason:str(480,'Short checkable reason.'),
+      check:str(300,'What remains uncertain or would change this decision.'),
+      uses:list('IDs of receipts used, not source memory IDs.',id,16),
+      interpretation:str(480,'A tentative later reading of the original moment. Never a fact about someone’s feelings.')},
+    ['expected','stage','choice','reason'])],
+  replay: ['Read a participant timeline at a cutoff. Missing receipts are unknown. Distinguish recorded decisions from later reconstructions.',
+    object({perspective,asOf,audience})],
+  compare: ['Compare separate judgments for the same subject. Trace shared sources, uncertainties and dissent. Source counts do not establish truth.',
+    object({perspectives:{...list('Two to eight separate perspectives.',perspective,8),minItems:2},asOf,audience},['perspectives'])],
   history: ['Owner inspection of past versions, including superseded text.', object({ id }, ['id'])],
   inventory: ['Owner inspection of inactive records, metadata only.',object({kind,limit:int(1,50),offset:int(0,10000000)})],
   forget: ['Owner preview or confirmed removal of a record and its dependents.',
@@ -81,7 +113,7 @@ export const definitions = {
   doctor: ['Check local storage and index integrity.', object({})],
 };
 export const tools = Object.keys(definitions).filter(k => !['history','inventory','forget','doctor'].includes(k));
-export const writes = new Set(['observe','revise','resolve','signal','reflect','forget']);
+export const writes = new Set(['observe','revise','resolve','signal','reflect','forget','perspective','deliver','judge']);
 
 export function validTime(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|[+-]\d\d:\d\d)$/u.test(s)) return false;

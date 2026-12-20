@@ -66,19 +66,23 @@ export function environment(env = process.env) {
     home: env.AFTERWARD_HOME ?? defaultHome(),
     audience: env.AFTERWARD_AUDIENCE ?? 'project',
     mode: env.AFTERWARD_MODE ?? 'normal',
+    perspective: env.AFTERWARD_PERSPECTIVE,
   };
 }
 
 export function scopeOf({ workspace = process.cwd(), profile = 'default', home = defaultHome(),
-  audience = 'project', mode = 'normal' } = {}) {
+  audience = 'project', mode = 'normal', perspective } = {}) {
   ensure(typeof profile === 'string' && /^[\w.-]{1,64}$/u.test(profile), 'PROFILE', 'Invalid profile.');
   ensure(typeof home === 'string' && path.isAbsolute(home), 'HOME', 'Use an absolute data directory.');
   ensure(levels.includes(audience) && modes.includes(mode), 'POLICY', 'Unknown audience or privacy mode.');
+  ensure(perspective===undefined || (typeof perspective==='string' &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u.test(perspective)),
+    'POLICY','Invalid host perspective.');
   const workspacePath = canonicalWorkspace(workspace);
   const scope = digest(JSON.stringify([workspacePath, profile]));
   const folder = path.join(path.resolve(home), 'spaces', scope);
   return Object.freeze({ scope, folder, file: path.join(folder, 'memory.sqlite'),
-    clearance: levels.indexOf(audience), audience, mode });
+    clearance: levels.indexOf(audience), audience, mode, perspective });
 }
 
 export function readLevel(policy, audience) {

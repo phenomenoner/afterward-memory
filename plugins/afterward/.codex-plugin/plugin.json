@@ -1,7 +1,7 @@
 {
   "name": "afterward",
-  "version": "0.2.0",
-  "description": "Carry evidence, lessons and unfinished intentions across conversations in a local workspace.",
+  "version": "0.3.0",
+  "description": "Remember evidence locally. Keep first judgments, share methods and trace what changed across perspectives.",
   "keywords": [
     "memory",
     "recall",
@@ -12,8 +12,8 @@
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "後來 · Afterward",
-    "shortDescription": "把工作經驗、機器狀態與提醒留在專案裡。",
-    "longDescription": "在決策前找回適用的經驗，連結不同時期的線索。支援原始資料、修正、來源追蹤及條件提醒。記憶儲存在本機。",
+    "shortDescription": "記得後來，也留得住當初。",
+    "longDescription": "在本機保留經驗與初判，選擇何時交接方法或補充證據。逐人回看改變想法的原因，找出共同來源，保留不同意見。支援原始資料、更正與條件提醒。",
     "category": "Productivity",
     "capabilities": [
       "Read",
@@ -22,7 +22,7 @@
     "defaultPrompt": [
       "下次在這個專案匯出離線內容時，記得檢查能否在另一台電腦上開啟。",
       "上次我們為什麼改變了做法？請附記憶來源。",
-      "這個決定可以從過去的經驗學到什麼？"
+      "我想讓兩位夥伴先各自判斷，再交換線索。請帶我建立兩個視角。"
     ],
     "brandColor": "#174971"
   }

@@ -8,7 +8,7 @@ import { digest, ensure, environment, privateDir, scopeOf, canonicalWorkspace, l
 const ttl = 6*60*60*1000;
 // A process started before the reserved turn envelope became mandatory must
 // refuse grants from updated hooks. Updated servers also refuse older grants.
-const grantVersion = 3;
+const grantVersion = 4;
 // Native Codex manifests pass PLUGIN_DATA to hooks, but not necessarily to MCP processes.
 const instance = digest(fileURLToPath(new URL('../',import.meta.url)));
 const unavailable = 'No current Codex workspace binding. Review the Afterward hooks, submit a new prompt, or use explicitly scoped standalone MCP.';
@@ -41,19 +41,35 @@ export function handleHook(event, env=process.env, now=Date.now()) {
   const turn=submitted && typeof event.turn_id==='string' && event.turn_id && typeof event.prompt==='string'
     ? digest(event.turn_id) : null;
   const base={...environment(env),workspace:canonicalWorkspace(event.cwd)};
-  const options=promptPolicy(prompt,base);
-  const scope=scopeOf(options);
-  const existing=existsSync(target);
-  if (existing && name==='SessionStart' && ['compact','resume'].includes(event.source)) {
+  let options=promptPolicy(prompt,base);
+  const scope=scopeOf(base);
+  const old=existsSync(target) && JSON.parse(readFileSync(target,'utf8'));
+  if (old && name==='SessionStart' && ['compact','resume'].includes(event.source)) {
     // A compaction inside an active turn must not undo a privacy control.
-    const old=JSON.parse(readFileSync(target,'utf8'));
     if (event.source==='compact' && old.v===grantVersion && old.scope===scope.scope && old.until>now) return {};
+  }
+  // A prefix only narrows access. Pin the remainder of the thread, including
+  // resume, to one participant. Run the owner side in a separate conversation.
+  const pinned=old?.v===grantVersion && old.options?.perspective || base.perspective;
+  const control=prompt.normalize('NFKC').trimStart().toLowerCase();
+  const requested=control.match(/^(?:\[\[afterward:(?:incognito|public|off|withhold)\]\]\s*)*\[\[afterward:view=([a-f0-9-]{36})\]\]/u)?.[1];
+  if(pinned) options={...options,perspective:pinned};
+  if(control.includes('[[afterward:view')) {
+    if(!requested || (pinned && pinned!==requested) || control.indexOf('[[afterward:view')!==control.lastIndexOf('[[afterward:view'))
+      options={...options,mode:'withhold'};
+    else {
+      try { scopeOf({...options,perspective:requested}); options={...options,perspective:requested}; }
+      catch { options={...options,mode:'withhold'}; }
+    }
   }
   const record={v:grantVersion,scope:scope.scope,options,until:now+ttl,turn};
   const temporary=target+'.'+randomUUID()+'.tmp';
   writeFileSync(temporary,JSON.stringify(record),{mode:0o600,flag:'wx'});
   renameSync(temporary,target);
   if (!turn || !prompt.trim() || ['off','withhold'].includes(options.mode)) return {};
+  if(options.perspective) return {hookSpecificOutput:{hookEventName:name,
+    additionalContext:'Afterward is restricted to one perspective for this thread. Use afterward_replay with no perspective argument. Only cite delivered evidence. A release is not proof of participation.'+
+      (options.mode==='normal'?' Save only explicitly requested decisions using afterward_judge.':' Do not record a decision.')}};
 
   const query=[...prompt.replace(/\[\[afterward:\w+\]\]/gu,'').replace(/\p{Cc}/gu,' ').trim()].slice(0,1600).join('');
   if (!query) return {};
@@ -84,6 +100,7 @@ export function boundMemory(meta, env=process.env, now=Date.now()) {
     ensure(record.v===grantVersion && typeof record.turn==='string' && /^[a-f0-9]{64}$/u.test(record.turn) &&
       Number.isSafeInteger(record.until) && record.until>now && record.until<=now+ttl &&
       record.options.home===base.home && record.options.profile===base.profile &&
+      (!base.perspective || record.options.perspective===base.perspective) &&
       record.scope===scopeOf(record.options).scope,'UNBOUND',unavailable);
     // Direct app-server calls also carry threadId. Only the host's reserved turn
     // envelope attests which prompt is active. Never infer it from arguments.

@@ -2,27 +2,15 @@
 // --test-turn also uses trusted test hooks and an offline loopback fixture in an isolated home.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { dirname, basename, join, resolve, relative, isAbsolute, delimiter } from 'node:path';
+import { dirname, basename, join, relative, isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
-import { createHash } from 'node:crypto';
+import { executable, sameTree } from './codex-files.mjs';
 
 const win=process.platform==='win32';
-function executable() {
-  if (process.env.AFTERWARD_CODEX_BIN) return realpathSync(process.env.AFTERWARD_CODEX_BIN);
-  for (const dir of process.env.PATH.split(delimiter)) {
-    if (!dir || !isAbsolute(dir)) continue;
-    const arch=process.arch==='arm64'?'aarch64':'x86_64';
-    const native=join(dir,'node_modules','@openai','codex','node_modules','@openai','codex-win32-'+process.arch,
-      'vendor',arch+'-pc-windows-msvc','bin','codex.exe');
-    for (const f of win?[join(dir,'codex.exe'),native]:[join(dir,'codex')]) if(existsSync(f)) return realpathSync(f);
-  }
-  throw new Error('Supply the absolute path of Codex CLI in AFTERWARD_CODEX_BIN.');
-}
-
 const exe=executable();
 const base=fileURLToPath(new URL('../',import.meta.url));
 const fixture=process.argv.includes('--test-turn');
@@ -46,20 +34,6 @@ const inside=child=>{
   return rel && !rel.startsWith('..') && !isAbsolute(rel);
 };
 
-function sameTree(src,dst) {
-  const paths=readdirSync(src,{recursive:true,withFileTypes:true}).filter(x=>x.isFile())
-    .map(x=>relative(src,join(x.parentPath,x.name))).sort();
-  const inventory=readdirSync(dst,{recursive:true,withFileTypes:true});
-  assert(!inventory.some(x=>x.isSymbolicLink()),'Unexpected link in installed plugin.');
-  assert.deepEqual(inventory.filter(x=>x.isFile()).map(x=>relative(dst,join(x.parentPath,x.name))).sort(),paths);
-  const hash=createHash('sha256');
-  for (const name of paths) {
-    const expected=readFileSync(join(src,name));
-    assert.deepEqual(readFileSync(join(dst,name)),expected,name);
-    hash.update(name.replaceAll('\\','/')).update('\0').update(expected).update('\0');
-  }
-  return {files:paths.length,sha256:hash.digest('hex')};
-}
 async function verify() {
   console.log('CLI',cli('--version'));
   cli('plugin','marketplace','add',root);
@@ -137,6 +111,8 @@ async function verify() {
     console.log('tools',Object.keys(server.tools).length);
     assert(Object.keys(server.tools).includes('afterward_prepare'));
     assert(Object.keys(server.tools).includes('afterward_fetch'));
+    for (const op of ['perspective','perspectives','deliver','judge','replay','compare'])
+      assert(Object.keys(server.tools).includes('afterward_'+op));
     assert(!Object.keys(server.tools).includes('afterward_inventory'));
     const direct=async (threadId,op,args={},expectedCode='UNBOUND')=>{
       const r=await request('mcpServer/tool/call',{threadId,server:'afterward',tool:'afterward_'+op,arguments:args});
@@ -220,7 +196,10 @@ async function verify() {
     console.log('PASS binary state / embedding / reference / scoped fetch');
     await direct(t1,'list');
     console.log('PASS discovery / 3 ephemeral threads / 2 workspaces / synthetic prompt envelopes / direct access denied / CLI readback');
-    await provider?.verify({request,direct,first,other,plugin,declared,home,query,write,inside,t1});
+    const view=await call(t1,'perspective',{participant:'Reader',subject:'Playback'});
+    await provider?.verify({request,direct,first,other,plugin,declared,home,query,write,inside,t1,view,
+      release:()=>call(t1,'deliver',{perspective:view.id,expected:2,id:write.id,revision:1,share:'method',
+        via:'handoff',method:{applies:'A delivery',action:'Verify as the recipient',except:'Live links need access checks'}})});
   } finally {
     const done=once(app,'exit');
     app.stdin.end();

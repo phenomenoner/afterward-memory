@@ -16,6 +16,16 @@
 
 兩段錄音可以靠「一聲招呼」這個共同角色連起來。點進提案，能看到兩個來源。若後來才知道那是收音時的碰撞聲，改正記憶後，這項提案也會跟著撤回。用 `node ./afterward.mjs demo` 就能重播整個過程。
 
+### 如果已經知道結局，還能有第一次嗎？
+
+我們把共同記憶想成海床。帶著什麼問題、在什麼時候相遇，決定了哪一部分會浮上來。同樣一段錄音，有人聽到一句告別，有人注意到告別之後的三秒。讓他們先各自聽完，再交換所知，才看得出哪一句話改變了誰的想法。
+
+Afterward 把「事情發生了」「系統收錄了」「這位夥伴收到了」分開記。你可以把舊答案留到初判之後，只傳查證的方法和例外，再對照各自的理由。三位夥伴如果都在轉述同一張截圖，來源仍只有一份。
+
+[親自聽那三秒](https://phenomenoner.github.io/afterward-memory/#first-look) · [保留初判與交接方法](PERSPECTIVES.md) · [雙視角程式範例](examples/perspectives.mjs)
+
+執行 `node ./afterward.mjs studio --demo`，選「視角與初判」即可在獨立資料中體驗。在自己的工作區第一次建立視角時，該資料庫才會升級至格式 3，舊版無法讀取。請先更新共用此資料庫的程式。視角只能限制 Afterward 的資料，外部工具與先前對話仍須分開管理。
+
 ### 對下次工作有什麼幫助？
 
 | 遇到的事 | 下次怎麼用 |
@@ -114,6 +124,12 @@ node ./afterward.mjs reindex --workspace "D:\Projects\Example" --profile default
 
 這些入口共用一個核心和資料格式。要共用同一筆記憶，必須使用相同的資料根目錄、實際工作目錄與 profile。每個宿主選一個 MCP 入口即可，避免載入兩套同名工具。
 
+### 已有記憶，怎麼升版？
+
+在原本登錄的 `afterward-local` 目錄放好新版，暫停寫入，執行 `npm run upgrade:codex`。程式會先驗證所有工作區的本機備份，才更新外掛，再核對更新前後的記憶檔案。更新後請確認兩個 hooks 並開新對話。正常升版會沿用原資料，無須逐筆匯回。
+
+也可以用 `node ./afterward.mjs backup --audience private --all` 手動備份。`import` 會先預覽，只補回缺少的空間。要比對舊內容，請還原到另一個私人資料目錄。備份是明文，可能含有後來才遺忘的內容。詳見[升版、備份和匯回](UPGRADING.md)。
+
 ### 如何在 Codex 安裝記憶外掛？
 
 將解壓後的資料夾放在打算長期保留的位置。先檢查[資料目錄的存取權限](#隱私與儲存)，尤其是共用電腦與第二顆硬碟。從該資料夾執行以下 PowerShell 命令會修改**你的 Codex 外掛清單**。只想先試用，可直接使用上面的 demo。
@@ -133,7 +149,7 @@ codex plugin add afterward@afterward-local --json
 
 更新時若有對話仍使用舊版 MCP，請在更新完成後開新對話。外掛會拒收格式不相容的回合綁定。這項保護只影響回合授權，不會移除記憶。
 
-在 Windows、Node.js 24.13.0 與桌面版內附的 Codex 0.178.0-alpha.5 環境，實測能列出 10 個 MCP 工具。5 個離線回合共呼叫工具 7 次，涵蓋漏掉 hook、同一對話切換隱私模式、新對話讀回位元組與工作區隔離。啟動外部程序會花時間，系統負載高時可能延遲。外掛更新後，請再次檢查 hooks。
+在 Windows、Node.js 24.13.0 與桌面版內附的 Codex 0.179.0-alpha.5.1 環境，實測能列出 16 個 MCP 工具。7 個離線回合共呼叫工具 12 次，涵蓋漏掉 hook、切換隱私模式、讀回位元組、工作區隔離、限制初判與只交接方法。啟動外部程序會花時間，系統負載高時可能延遲。外掛更新後，請再次檢查 hooks。
 
 適合第一次使用的兩個提示，請分別在同一個工作區的新對話送出。
 
@@ -158,7 +174,7 @@ node ./afterward.mjs config --workspace "$project"
 node ./afterward.mjs mcp --workspace "$project"
 ```
 
-MCP 提供 10 個工具。`afterward_observe`、`afterward_prepare`、`afterward_fetch`、`afterward_explain`、`afterward_list`、`afterward_revise`、`afterward_reflect`、`afterward_signal`、`afterward_resolve`、`afterward_status`。支援傳統 initialize 流程與 [2026-07-28 逐次請求的版本資訊](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)。詳見 [Agent 資料與操作契約](AGENT-API.md)。
+MCP 提供 16 個工具。一般記憶工具有 `afterward_observe`、`afterward_prepare`、`afterward_fetch`、`afterward_explain`、`afterward_list`、`afterward_revise`、`afterward_reflect`、`afterward_signal`、`afterward_resolve`、`afterward_status`。視角工具有 `afterward_perspective`、`afterward_perspectives`、`afterward_deliver`、`afterward_judge`、`afterward_replay`、`afterward_compare`。支援傳統 initialize 流程與 [2026-07-28 逐次請求的版本資訊](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)。詳見 [Agent 資料與操作契約](AGENT-API.md)。
 
 ### 使用正式工作區
 
@@ -210,6 +226,7 @@ node ./afterward.mjs studio --workspace "$project"
 
 ```powershell
 npm test
+npm run verify:upgrade
 npm run build
 node ./scripts/measure.mjs
 node ./scripts/verify-studio.mjs
@@ -220,4 +237,4 @@ node ./scripts/verify-codex.mjs
 - `measure.mjs` 寫入 1,000 筆合成記憶，再各測 100 次鍵名、文字、128 維向量查詢。量的是本機 SDK 操作，包含每次開啟 SQLite 的時間。
 - 瀏覽器檢查需要已安裝的 Chrome、Edge 或 Chromium，可用 `AFTERWARD_BROWSER` 指定執行檔。使用隔離的瀏覽器設定與示範資料。
 - Codex 檢查需要 Codex CLI，可用 `AFTERWARD_CODEX_BIN` 指定原生執行檔。檢查會使用隔離的臨時主目錄、本機 marketplace、已安裝的 hook 命令和 app-server，預設以合成事件驗證。
-- 檢閱隨附測試程式與外掛後，可執行 `node ./scripts/verify-codex.mjs --test-turn`。程式在隔離的測試主目錄內，先確認未授信時會拒絕存取，再登記兩條 hook 的信任雜湊。全程使用本機固定回應，驗證 5 個回合的行為與回合外的拒絕存取。測試不使用個人 Codex 登入資料，也無法衡量模型的判斷品質。
+- 檢閱隨附測試程式與外掛後，可執行 `node ./scripts/verify-codex.mjs --test-turn`。程式在隔離的測試主目錄內，先確認未授信時會拒絕存取，再登記兩條 hook 的信任雜湊。全程使用本機固定回應，驗證 7 個回合的行為與回合外的拒絕存取。測試不使用個人 Codex 登入資料，也無法衡量模型的判斷品質。

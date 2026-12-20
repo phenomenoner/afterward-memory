@@ -1,3 +1,4 @@
+import { localIndexSchema } from './database.mjs';
 import { scopeOf, ensure } from './runtime.mjs';
 import { visible, visibleOne, transact } from './storage.mjs';
 import { encodeVector } from './values.mjs';
@@ -10,14 +11,7 @@ export function hasLocalIndex(db) {
 }
 
 function put(db,id,values) {
-  if (!hasLocalIndex(db)) db.exec(`
-    CREATE TABLE local_vectors (
-      owner TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
-      space TEXT NOT NULL, embedding BLOB NOT NULL
-    ) STRICT;
-    CREATE TRIGGER invalidate_local_vector AFTER UPDATE OF body ON memory
-      BEGIN DELETE FROM local_vectors WHERE owner=NEW.id; END;
-  `);
+  if (!hasLocalIndex(db)) db.exec(localIndexSchema);
   db.prepare('INSERT OR REPLACE INTO local_vectors VALUES(?,?,?)')
     .run(id,localEncoder.name,encodeVector(values));
 }
@@ -32,7 +26,7 @@ export function indexLocalText(db,row,text) {
 // during inference. Recheck visibility and revision before attaching each result.
 export function reindex(options={}) {
   const policy=scopeOf(options);
-  ensure(policy.mode==='normal','PRIVACY','Reindex requires normal mode.');
+  ensure(policy.mode==='normal' && !policy.perspective,'PRIVACY','Reindex requires an unrestricted owner.');
   ensure(selectEncoder(options.encoder)===localEncoder,'MODEL','Enable and install the local model first.');
   const report={space:localEncoder.name,indexed:0,changed:0};
   const level=policy.clearance;

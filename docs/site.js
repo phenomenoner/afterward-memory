@@ -77,7 +77,7 @@ mast.addEventListener('focusout', event => {
 const language = one('.language');
 const alternate = language.href;
 function keepPosition() {
-  language.href = alternate + (['#try','#start','#architecture','#faq',...anchors].includes(location.hash) ? location.hash : '');
+  language.href = alternate + (['#first-look','#try','#start','#architecture','#faq',...anchors].includes(location.hash) ? location.hash : '');
 }
 keepPosition();
 addEventListener('hashchange', keepPosition);
@@ -107,7 +107,79 @@ for (const button of all('.copy')) {
 let audio, finish;
 const listen = one('#listen');
 const art = one('.art');
+const call = one('.listening');
+const english = call.dataset.locale === 'en';
+const player = call.querySelector('.player');
+const playStatus = call.querySelector('.play-status');
+const sourceFolder = new URL('./', call.querySelector('.plain-listen').href);
+let active, frame;
+function stopCall() {
+  cancelAnimationFrame(frame);
+  if (active) {
+    active.sound.pause();
+    active.button.setAttribute('aria-pressed','false');
+    if (active.button.dataset.sound !== 'wait') active.button.textContent = active.label;
+    active = undefined;
+  }
+  playStatus.textContent = '';
+}
+function playCall(button) {
+  const stop = active?.button === button;
+  stopCall();
+  if (stop) return;
+  if (audio) {audio.close().catch(()=>{});audio=undefined;}
+  const name = button.dataset.sound;
+  const sound = new Audio(new URL(name + '.wav', sourceFolder).href);
+  active = {sound,button,label:button.textContent};
+  button.setAttribute('aria-pressed','true');
+  if (name !== 'wait') button.textContent = english ? 'Stop playback' : '停止播放';
+  function progress() {
+    if (active?.sound !== sound) return;
+    call.querySelector('.needle').style.left = (100 * sound.currentTime / (sound.duration || 5.1)) + '%';
+    frame = requestAnimationFrame(progress);
+  }
+  if (name === 'wait' && !matchMedia('(prefers-reduced-motion: reduce)').matches) progress();
+  const failed = () => {
+    if (active?.sound !== sound) return;
+    stopCall();
+    playStatus.textContent = english ? 'Audio unavailable. The transcript is above.' : '暫時無法播放，請閱讀上方逐字稿。';
+  };
+  sound.addEventListener('error',failed,{once:true});
+  sound.addEventListener('ended',()=>{
+    if (active?.sound !== sound) return;
+    stopCall();
+    playStatus.textContent = english ? 'Playback finished.' : '播放完畢。';
+  },{once:true});
+  sound.play().catch(failed);
+}
+for(const b of all('[data-sound]')) b.onclick=()=>playCall(b);
+const choices=one('.first-choice'), after=one('.after-choice');
+function ending(selected) {
+  stopCall();
+  for(const b of all('[data-ending]')) b.setAttribute('aria-pressed',String(b.dataset.ending===selected));
+  for(const panel of all('[data-resulting]')) panel.hidden=panel.dataset.resulting!==selected;
+  one('.carry').hidden=!selected;
+}
+for(const b of all('[data-choice]')) b.onclick=()=>{
+  stopCall();
+  one('.initial-row strong').textContent=b.textContent;
+  choices.hidden=true;
+  after.hidden=false;
+  one('[data-ending]').focus({preventScroll:true});
+};
+for(const b of all('[data-ending]')) b.onclick=()=>ending(b.dataset.ending);
+one('.reset-choice').onclick=()=>{
+  ending();
+  one('.initial-row strong').textContent='';
+  choices.hidden=false;
+  after.hidden=true;
+  one('[data-choice]').focus({preventScroll:true});
+};
+addEventListener('pagehide',stopCall);
+call.querySelector('.plain-listen').hidden=true;
+player.hidden=false;
 listen.addEventListener('click', async () => {
+  stopCall();
   if (art.classList.contains('playing')) return;
   art.classList.remove('arrival');
   void art.offsetWidth;

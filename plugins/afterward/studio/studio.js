@@ -23,6 +23,16 @@ const messages={
   CORRUPT:'資料與原始摘要不符，已停止讀取。請使用 doctor 檢查。',
   STORAGE_ERROR:'儲存失敗。請確認資料夾權限，並執行 doctor 檢查。',
   INPUT:'請確認資料格式與大小。',
+  SEALED:'請先留下初判，才能揭曉這份資料。',
+  BASIS:'請確認來源仍有效、用途相符。重新判斷須勾選剛收到的新依據。',
+  DUPLICATE:'這一版已用相同方式交付過了。',
+  ORIGIN:'請核對來源。轉交資料不能標為親身參與或工具觀察。',
+  FUTURE:'回看的時間不能晚於現在。',
+  INCOMPLETE:'部分依據已無法取用，請另開視角並說明先前接觸的狀況。',
+  CONDITIONS:'這次交付不符合原有的使用條件。請核對用途及實際成立的條件。',
+  CYCLE:'這份方法已經出自同一段判斷。若要重新檢視，請另開視角。',
+  PARTICIPANT:'請選用不同的參與者代稱。',
+  LIMIT:'每個視角最多 64 步。請為下一項決定建立新視角。',
   NETWORK:'無法取得結果。請檢查本機程式是否仍在運作，重新整理確認結果再重試。'
 };
 const pageSize=15;
@@ -118,6 +128,7 @@ function setupStatus(s) {
   $('scope').textContent=s.scope.slice(0,8);
   $('scope').title=s.scope;
   $('new').disabled=!writable();
+  $('journey-tab').disabled=!s.available;
   $('total').textContent=s.available?'現行 '+Object.values(s.counts).reduce((a,b)=>a+b,0)+' 筆 · 待確認 '+(s.counts.proposed??0):modes[s.mode];
   $('foot-status').textContent=(s.demo?'關閉程式後移除示範資料':'工作區 '+s.scope)+' · '+modes[s.mode];
   if (!$('audience').options.length) {
@@ -133,6 +144,7 @@ async function refresh(prefer,open=false) {
   const status=await api('status');
   if (stamp!==epoch) return;
   setupStatus(status);
+  if(!$('journey').hidden) return notebook.refresh(prefer);
   const {mode,page,search}=model;
   $('main').classList.remove('reading');
   $('entry').replaceChildren();

@@ -23,7 +23,7 @@ export async function fixtureProvider() {
       const content=encoding==='zstd'?zstdDecompressSync(data):encoding==='gzip'?gunzipSync(data):data;
       const body=JSON.parse(content);
       assert.equal(body.model,'afterward-fixture');
-      assert(scenario && observations.length<13,'Unexpected request or fixture budget exceeded.');
+      assert(scenario && observations.length<19,'Unexpected request or fixture budget exceeded.');
       const input=JSON.stringify(body.input);
       const hint=input.includes('Afterward found a potentially relevant local record');
       const seen=input.includes('在看不到原始素材的電腦上試開一次');
@@ -77,7 +77,7 @@ export async function fixtureProvider() {
       if (method==='hook/completed') events.push({event:params.run.eventName,status:params.run.status,ms:params.run.durationMs,threadId:params.threadId});
       if (method==='turn/completed') pending.get(params.threadId)?.(params.turn);
     },
-    async verify({request,direct,first,other,plugin,declared,home,query,write,inside,t1}) {
+    async verify({request,direct,first,other,plugin,declared,home,query,write,inside,t1,view,release}) {
       const start=async cwd=>{
         const thread=await request('thread/start',{ephemeral:true,cwd,model:'afterward-fixture',
           modelProvider:'afterward_fixture',approvalPolicy:'never',sandbox:'read-only'});
@@ -154,7 +154,20 @@ export async function fixtureProvider() {
       const separate=await turn(await start(other),query,[{op:'prepare',args:{query},expect:'"decision":"ignore"'}]);
       assert.deepEqual(separate,{hint:false,seen:false,off:false});
       assert.equal(observations.length,12);
-      console.log('PASS 5 native offline turns / 7 in-turn tool calls / missing hook / same-thread privacy change / fresh binary read / workspace isolation / late access denied');
+      const reader=await start(first);
+      const blind=await turn(reader,'[[afterward:view='+view.id+']] '+query,[
+        {op:'replay',args:{},expect:'"steps":[]'},
+        {op:'list',args:{},expect:'RESTRICTED'},
+        {op:'judge',args:{stage:'first',expected:1,choice:'inspect',reason:'No evidence yet.'},expect:'"perspectiveRevision":2'},
+      ]);
+      assert.deepEqual(blind,{hint:false,seen:false,off:false});
+      await release();
+      await turn(reader,'Continue.',[
+        {op:'replay',args:{},expect:'Verify as the recipient'},
+        {op:'fetch',args:{id:write.id,revision:1},expect:'RESTRICTED'},
+      ],{session:false});
+      assert.equal(observations.length,19);
+      console.log('PASS 7 native offline turns / 12 in-turn tool calls / missing hook / privacy change / fresh binary read / workspace isolation / first judgment / method release / late access denied');
     },
     close:()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}),
   };

@@ -3,7 +3,7 @@
     "afterward": {
       "command": "node",
       "cwd": ".",
-      "env_vars": ["AFTERWARD_HOME", "AFTERWARD_PROFILE", "AFTERWARD_AUDIENCE", "AFTERWARD_MODE", "AFTERWARD_EMBEDDING", "USERPROFILE", "HOME", "XDG_DATA_HOME"],
+      "env_vars": ["AFTERWARD_HOME", "AFTERWARD_PROFILE", "AFTERWARD_AUDIENCE", "AFTERWARD_MODE", "AFTERWARD_PERSPECTIVE", "AFTERWARD_EMBEDDING", "USERPROFILE", "HOME", "XDG_DATA_HOME"],
       "args": [
         "--disable-warning=ExperimentalWarning",
         "./bin/afterward.mjs",

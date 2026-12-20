@@ -11,13 +11,34 @@ const resources=new Map([
   ['/', ['index.html','text/html']],
   ['/studio.css', ['studio.css','text/css']],
   ['/studio.js', ['studio.js','text/javascript']],
+  ['/perspectives.js', ['perspectives.js','text/javascript']],
 ]);
 const allowed=new Set(['status','list','inventory','explain','observe','history','forget','resolve',
-  'prepare','revise','signal','fetch','reflect']);
+  'prepare','revise','signal','fetch','reflect','perspective','perspectives','replay','deliver','judge','compare']);
 const maxBytes=1024*1024;
 
-function seed(memory) {
+function seed(memory,daysAgo) {
   const add=(kind,text,extra={})=>memory.run('observe',{kind,text,source:'user',...extra});
+  daysAgo(90);
+  const sound=add('episode','「掛囉」之後，還有三秒安靜。',{source:'tool'});
+  daysAgo(60);
+  for(const participant of ['阿川','小禾']) {
+    const {id:perspective}=memory.run('perspective',{participant,subject:'家庭短片的片尾',exposure:'reconstruction'});
+    const clip=memory.run('deliver',{perspective,expected:1,id:sound.id,revision:1,share:'material',via:'tool'});
+    const cut=participant==='小禾';
+    memory.run('judge',{perspective,expected:2,stage:'first',uses:[clip.id],choice:cut?'剪在「掛囉」之後':'先留三秒',
+      reason:cut?'說話已經結束。':'還不知道這段安靜從何而來。',check:'原檔也有這三秒嗎？'});
+    if(cut) {
+      daysAgo(35);
+      const reply=add('episode','女兒後來說，兩人都在等對方先掛。',{happenedAt:new Date(Date.now()-90*86400000).toISOString()});
+      daysAgo(30);
+      const clue=memory.run('deliver',{perspective,expected:3,id:reply.id,revision:1,share:'history',via:'handoff'});
+      daysAgo(29);
+      memory.run('judge',{perspective,expected:4,stage:'later',uses:[clip.id,clue.id],choice:'先留三秒',
+        reason:'女兒指出了這段等待的意義。',interpretation:'也許那三秒也是告別的一部分。',check:'對照原始錄音。'});
+    }
+  }
+  daysAgo(0);
   const first=add('episode','阿嬤會用筷子輕敲兩下碗，叫大家回家吃飯。',{
     offers:['一聲招呼'],cues:['敲碗','留那兩下'],reference:'三月的餐桌錄音',avoid:['公開放映'],
     happenedAt:new Date(Date.now()-183*86400000).toISOString()});
@@ -41,7 +62,8 @@ function seed(memory) {
 function temporaryDemo() {
   const parent=realpathSync(tmpdir());
   const home=mkdtempSync(join(parent,'afterward-studio-'));
-  const memory=new Afterward({workspace:home,home,encoder:false});
+  let offset=0;
+  const memory=new Afterward({workspace:home,home,encoder:false,clock:()=>Date.now()-offset});
   const dispose=()=>{
     if(process.env.AFTERWARD_KEEP_TEST_OUTPUT==='1') return;
     const path=realpathSync(home);
@@ -49,7 +71,7 @@ function temporaryDemo() {
       'UNSAFE_PATH','Check the demonstration directory.');
     rmSync(path,{recursive:true,maxRetries:2});
   };
-  try { seed(memory); return {memory,dispose}; } catch(e) { dispose(); throw e; }
+  try { seed(memory,n=>{offset=n*86400000;}); return {memory,dispose}; } catch(e) { dispose(); throw e; }
 }
 
 function send(res,code,body,type='application/json') {
@@ -78,6 +100,7 @@ async function parse(req) {
 }
 
 export async function startStudio(options={}, {demo=false}={}) {
+  ensure(options.perspective===undefined,'RESTRICTED','Studio is an owner interface.');
   const files=new Map([...resources].map(([path,[name,type]])=>[path,[readFileSync(new URL('../studio/'+name,import.meta.url)),type]]));
   const {memory,dispose}=demo?temporaryDemo():{memory:new Afterward(options),dispose:()=>{}};
   const token=randomBytes(32).toString('base64url');

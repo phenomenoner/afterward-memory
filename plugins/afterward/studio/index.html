@@ -9,6 +9,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/studio.css">
   <script src="/studio.js" defer></script>
+  <script src="/perspectives.js" defer></script>
 </head>
 <body>
 <header>
@@ -26,6 +27,10 @@
   </div>
 </header>
 <main class="wrap" id="main">
+  <nav class="surfaces" aria-label="工作區">
+    <button class="plain" id="library-tab" aria-pressed="true" aria-controls="desk">記憶</button>
+    <button class="plain" id="journey-tab" aria-pressed="false" aria-controls="journey" disabled>視角與初判</button>
+  </nav>
   <section class="heading" aria-label="試查">
     <div class="lead">
       <p class="eyebrow" id="total">本機儲存</p>
@@ -46,6 +51,25 @@
     </div>
   </section>
   <p id="notice" role="status" aria-live="polite" hidden></p>
+  <section id="journey" hidden aria-label="視角與初判">
+    <div class="row">
+      <h1>視角與初判</h1>
+      <button id="create-view" class="solid">建立視角</button>
+    </div>
+    <p class="note">這裡是管理端。若要讓夥伴先獨立判斷，請使用該視角的開場指令另開對話。</p>
+    <div class="view-layout">
+      <div class="view-index">
+        <label>選擇夥伴<select id="participant-list"></select></label>
+        <button id="more-views" hidden>再載入 50 筆</button>
+        <form id="cutoff">
+          <label>回看當時（本機時間）<input id="as-of" type="datetime-local" step="1" required></label>
+          <div class="buttons"><button>回看</button><button type="button" id="present" class="plain">回到現在</button></div>
+        </form>
+        <div id="view-controls"></div>
+      </div>
+      <article id="timeline" tabindex="-1" aria-live="polite"></article>
+    </div>
+  </section>
   <div id="desk">
     <section id="collection" aria-label="記憶清單">
       <nav id="views" aria-label="顯示範圍">

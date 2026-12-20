@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync, readFileSync, watch } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename, isAbsolute } from 'node:path';
 import { startStudio } from '../plugins/afterward/lib/studio.mjs';
@@ -17,6 +17,9 @@ const parent=realpathSync(tmpdir());
 const dir=mkdtempSync(join(parent,'afterward-browser-'));
 const keep=process.env.AFTERWARD_KEEP_TEST_OUTPUT==='1';
 const path=join(dir,'profile');
+// On Windows a launcher can exit successfully while its browser continues.
+// Observe the private profile's port file as well as the original stderr.
+mkdirSync(path);
 const studio=await startStudio({}, {demo:true});
 const proc=spawn(executable,['--headless=new','--remote-debugging-port=0','--user-data-dir='+path,
   '--disable-background-networking','--disable-component-update','--no-default-browser-check',
@@ -62,15 +65,27 @@ async function capture(name) {
 }
 async function scenario() {
   const port=await new Promise((resolve,reject)=>{
-    const limit=setTimeout(()=>reject(new Error('Browser did not provide its debugging endpoint.')),20000);
-    proc.on('error',reject);
-    proc.once('exit',()=>{clearTimeout(limit);reject(new Error('Browser exited early.'));});
+    const marker=join(path,'DevToolsActivePort');
+    const observer=watch(path,check);
+    const limit=setTimeout(()=>fail(new Error('Browser did not provide its debugging endpoint.')),20000);
+    function stop() {observer.close();clearTimeout(limit);}
+    function fail(e) {stop();reject(e);}
+    function check() {
+      let data;
+      try { data=readFileSync(marker,'utf8'); } catch { return; }
+      const found=data.match(/^(\d+)\r?\n\/devtools\/browser\/[a-f0-9-]+/u);
+      if(found) {stop();resolve(found[1]);}
+    }
+    observer.on('error',fail);
+    proc.on('error',fail);
+    proc.once('exit',(code,signal)=>{if(signal || code!==0)fail(new Error('Browser exited early ('+(signal??code)+').'));});
     let log='';
     proc.stderr.on('data',data=>{
       log=(log+data.toString()).slice(-4096);
       const found=log.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/u);
-      if(found) {clearTimeout(limit); resolve(found[1]);}
+      if(found) {stop();resolve(found[1]);}
     });
+    check();
   });
   const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
   const tab=pages.find(p=>p.type==='page' && p.url==='about:blank');
@@ -79,8 +94,13 @@ async function scenario() {
   socket.addEventListener('message',event=>{
     const msg=JSON.parse(event.data);
     if(msg.method==='Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.text);
-    if(msg.method==='Network.requestWillBeSent' && !msg.params.request.url.startsWith(new URL(studio.url).origin+'/'))
-      errors.push('unexpected request');
+    if(msg.method==='Network.requestWillBeSent') {
+      const {type,initiator,request}=msg.params;
+      // Chromium reports the date picker's built-in calendar as an inline SVG.
+      const calendar=type==='Image' && initiator.type==='other' && request.url.startsWith('data:image/svg+xml;base64,');
+      if(!calendar && !request.url.startsWith(new URL(studio.url).origin+'/'))
+        errors.push('unexpected request to '+new URL(request.url).origin+' ('+type+')');
+    }
     if(!requests.has(msg.id)) return;
     const task=requests.get(msg.id);requests.delete(msg.id);clearTimeout(task.timer);
     if(msg.error)task.reject(new Error(msg.error.message)); else task.resolve(msg.result);
@@ -163,6 +183,54 @@ async function scenario() {
   await click('#editor .dismiss');
   await viewport(810,860);
   await capture('tablet');
+  await viewport(1360,960);
+  await click('#journey-tab');
+  await until("document.querySelector('#timeline .history li') && document.querySelector('[data-action=compare]')");
+  await capture('perspectives');
+  await click('[data-action=compare]');
+  await until("document.querySelector('.comparison')?.textContent.includes('2 個來源')");
+  await click('#create-view');
+  await set('#decision [name=participant]','小光');
+  await set('#decision [name=opening]','method');
+  await click('#confirm');
+  await until("document.querySelector('.view-title h2')?.textContent.includes('小光') && !document.querySelector('#decision').open");
+  await click('[data-action=deliver]');
+  await until("document.querySelector('#decision').open && document.querySelector('#decision [name=share]')");
+  const change=async (name,value)=>evaluate(`(()=>{const e=document.querySelector('#decision [name='+`+JSON.stringify(name)+`+']');e.value=`+JSON.stringify(value)+`;e.dispatchEvent(new Event('change'))})()`);
+  await change('share','method');
+  await set('#decision [name=applies]','選擇一段錄音');
+  await set('#decision [name=action]','檢查錄音長度');
+  await set('#decision [name=except]','已剪輯的錄音');
+  assert(await evaluate("document.querySelector('#decision [name=source]').value && !document.querySelector('#decision [name=from]').value && document.querySelector('#decision [name=from]').checkValidity()"));
+  await click('#confirm');
+  await until("document.querySelector('#timeline')?.innerText.includes('已剪輯的錄音')");
+  await click('[data-action=deliver]');
+  await until("document.querySelector('#decision').open && document.querySelector('#decision [name=share]')");
+  await change('share','method');
+  await change('from',await evaluate("document.querySelector('#decision [name=from]').options[1].value"));
+  await until("document.querySelector('#decision [name=decision]').value");
+  await set('#decision [name=applies]','留白');
+  await set('#decision [name=action]','先核對來源');
+  await set('#decision [name=except]','工具補的靜音');
+  await click('#confirm');
+  await until("document.querySelector('#timeline')?.innerText.includes('工具補的靜音')");
+  assert(!await evaluate("document.querySelector('#timeline').innerText.includes('女兒')"));
+  await click('[data-action=judge]');
+  await set('#decision [name=choice]','<i>待查</i>');
+  await set('#decision [name=reason]','要先比對原始音軌');
+  await click('#decision .check input');
+  await click('#confirm');
+  await until("document.querySelector('.history')?.textContent.includes('<i>待查</i>')");
+  assert(!await evaluate("document.querySelector('.history i')!==null"));
+  await viewport(320,720);
+  await capture('mobile-perspectives');
+  await click('[data-action=forget-view]');
+  await until("document.querySelectorAll('#decision-body li').length===4");
+  await click('#confirm');
+  await until("document.querySelector('#participant-list').options.length===2 && !document.querySelector('#decision').open");
+  await click('#library-tab');
+  await until("!document.querySelector('#desk').hidden && document.querySelector('.record')");
+  console.log('PASS perspective / comparison / methods from memory and peer / first judgment / untrusted choice / removal');
   assert.deepEqual(errors,[]);
   console.log('PASS desktop/mobile / audience / reminder / history / binary / untrusted text / edit / scoped removal / reload');
   if(keep) console.log('Screenshots:',dir);
@@ -170,12 +238,13 @@ async function scenario() {
 try {await scenario();}
 finally {
   const exited=proc.exitCode===null && proc.pid?once(proc,'exit'):Promise.resolve();
+  let closed=Promise.resolve();
   if (socket?.readyState===WebSocket.OPEN) {
+    closed=once(socket,'close').catch(()=>{});
     socket.send(JSON.stringify({id:++count,method:'Browser.close'}));
-    socket.close();
   } else if (proc.pid && proc.exitCode===null) proc.kill();
-  const timeout=setTimeout(()=>proc.kill(),9000);
-  try {await exited;} finally {clearTimeout(timeout);await studio.close();}
+  const timeout=setTimeout(()=>{socket?.close();if(proc.exitCode===null)proc.kill();},9000);
+  try {await Promise.all([exited,closed]);} finally {clearTimeout(timeout);await studio.close();}
   if (!keep) {
     const real=realpathSync(dir);
     assert(real===dir && dirname(real)===parent && basename(real).startsWith('afterward-browser-'));

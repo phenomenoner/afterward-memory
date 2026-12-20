@@ -3,85 +3,16 @@ import { existsSync, lstatSync, chmodSync } from 'node:fs';
 import { createHmac, randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { ensure, privateDir, levels, normalize } from './runtime.mjs';
+import { schema, machineSchema, version, perspectiveVersion, checkFormat } from './database.mjs';
+import { snapshot } from './backup.mjs';
 
-const application = 0x41465452; // AFTR
-const version = 2;
-
-const machineSchema = `
-  CREATE TABLE objects (
-    owner TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
-    data BLOB NOT NULL CHECK(length(data)<=262144)
-  ) STRICT;
-  CREATE INDEX by_key ON memory(level,json_extract(body,'$.key')) WHERE json_extract(body,'$.key') IS NOT NULL;
-  CREATE TABLE vectors (
-    owner TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
-    space TEXT NOT NULL,
-    embedding ANY NOT NULL CHECK(typeof(embedding)='blob' OR (typeof(embedding)='text' AND json_valid(embedding)))
-  ) STRICT;
-  CREATE INDEX by_space ON vectors(space);
-  PRAGMA user_version=${version};
-`;
-
-const schema = `
-  CREATE TABLE meta (name TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
-  CREATE TABLE memory (
-    seq INTEGER PRIMARY KEY,
-    id TEXT NOT NULL UNIQUE,
-    revision INTEGER NOT NULL CHECK (revision>0),
-    kind TEXT NOT NULL,
-    source TEXT NOT NULL,
-    state TEXT NOT NULL,
-    level INTEGER NOT NULL CHECK (level BETWEEN 0 AND 2),
-    body TEXT NOT NULL CHECK(json_valid(body)),
-    happened INTEGER NOT NULL,
-    created INTEGER NOT NULL,
-    changed INTEGER NOT NULL,
-    expires INTEGER,
-    utility INTEGER NOT NULL DEFAULT 0
-  ) STRICT;
-  CREATE INDEX by_state ON memory(level,state,kind,changed);
-  CREATE INDEX expiration ON memory(expires) WHERE expires IS NOT NULL;
-  CREATE TABLE basis (
-    child TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
-    parent TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
-    PRIMARY KEY (child,parent)
-  ) STRICT;
-  CREATE INDEX children ON basis(parent);
-  CREATE TABLE prior (
-    id TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
-    revision INTEGER NOT NULL,
-    old TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    changed INTEGER NOT NULL,
-    PRIMARY KEY(id, revision)
-  ) STRICT;
-  CREATE TABLE results (
-    id TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
-    revision INTEGER NOT NULL,
-    verdict TEXT NOT NULL,
-    source TEXT NOT NULL,
-    evidence TEXT NOT NULL,
-    ts INTEGER NOT NULL,
-    PRIMARY KEY(id,revision)
-  ) STRICT;
-  -- A forgotten event leaves only a keyed replay guard. No text, source label or path.
-  CREATE TABLE seen (
-    fingerprint TEXT PRIMARY KEY,
-    owner TEXT REFERENCES memory(id) ON DELETE SET NULL
-  ) STRICT;
-  CREATE INDEX owners ON seen(owner);
-  CREATE TABLE roles (
-    owner TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
-    side TEXT NOT NULL,
-    role TEXT NOT NULL,
-    PRIMARY KEY(owner, side, role)
-  ) STRICT;
-  CREATE INDEX by_role ON roles(side,role);
-  ${machineSchema}
-  CREATE VIRTUAL TABLE words USING fts5(terms, tokenize='unicode61 remove_diacritics 0');
-  INSERT INTO words(words,rank) VALUES ('secure-delete',1);
-  PRAGMA application_id=${application};
-`;
+// Only opening a perspective needs sealed event rows. Readers predating this
+// boundary must refuse the file instead of exposing those rows through list.
+function enablePerspectives(db) {
+  db.exec(`CREATE INDEX IF NOT EXISTS by_perspective
+    ON memory(json_extract(body,'$.perspective'),seq) WHERE kind='perspective';
+    PRAGMA user_version=`+perspectiveVersion);
+}
 
 function location(policy, writing) {
   const { file, folder } = policy;
@@ -101,7 +32,7 @@ function location(policy, writing) {
 }
 
 // One transaction per operation. A second process sees a whole correction, never half its lineage.
-export function transact(policy, writing, operation) {
+export function transact(policy, writing, operation, target=version) {
   const filename = location(policy, writing);
   const transient = filename === ':memory:';
   const db = new DatabaseSync(filename, {
@@ -122,16 +53,20 @@ export function transact(policy, writing, operation) {
       insert.run('scope',policy.scope);
       insert.run('salt',randomBytes(32).toString('hex'));
     } else {
-      ensure(id === application && (ver===1 || ver===version), 'FORMAT', 'Unknown database format. No migration attempted.');
-      ensure(db.prepare("SELECT value FROM meta WHERE name='scope'").get()?.value === policy.scope,
-        'SCOPE', 'This database belongs to another workspace or profile.');
+      checkFormat(db,policy.scope);
+      // A failed snapshot aborts before any DDL. Reads and same-format writes
+      // never create a recovery copy. An empty new file has no previous state.
+      if(writing && ver<target) snapshot(policy,false,'migration');
       // Read-only access does not mutate v1. Upgrade atomically on the first authorized write.
       if (ver===1 && writing) db.exec(`ALTER TABLE vectors RENAME TO vectors_v1;
         ${machineSchema}
         INSERT INTO vectors SELECT * FROM vectors_v1;
         DROP TABLE vectors_v1;`);
     }
+    if(writing && target===perspectiveVersion && ver<target) enablePerspectives(db);
     const data = operation(db, transient);
+    if(writing) ensure(db.prepare('PRAGMA user_version').get().user_version===Math.max(ver,target),
+      'FORMAT','Unexpected format change. The operation was rolled back.');
     db.exec('COMMIT');
     return data;
   } catch (e) {
@@ -154,7 +89,8 @@ export const visible = `WITH RECURSIVE
     UNION
     SELECT child FROM basis JOIN invalid ON parent=invalid.id
   ),
-  visible AS (SELECT * FROM memory WHERE id NOT IN (SELECT id FROM invalid))
+  current AS (SELECT * FROM memory WHERE id NOT IN (SELECT id FROM invalid)),
+  visible AS (SELECT * FROM current WHERE kind<>'perspective')
 `;
 
 export function visibleOne(db, level, now, id) {

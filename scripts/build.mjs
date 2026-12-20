@@ -5,21 +5,24 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname, relative, resolve, isAbsolute } from 'node:path';
 import { readFileSync, writeFileSync, readdirSync, realpathSync, mkdirSync, lstatSync, renameSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 
 const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const plugin='plugins/afterward/';
 const pluginFiles=[
   '.codex-plugin/plugin.json','.mcp.json','bin/afterward.mjs','hooks/hooks.json',
   'index.mjs','package.json','skills/afterward/SKILL.md','studio/index.html','studio/studio.css','studio/studio.js',
-  ...['codex','contract','demo','lifecycle','local-index','model','model-worker','recall','runtime','stdio','storage','studio','values'].map(n=>'lib/'+n+'.mjs'),
+  'studio/perspectives.js',
+  ...['backup','codex','contract','database','demo','lifecycle','local-index','model','model-worker','perspectives','recall','runtime','stdio','storage','studio','values','vectors'].map(n=>'lib/'+n+'.mjs'),
 ];
 const names=[
   '.agents/plugins/marketplace.json','README.md','README.en.md','LICENSE','AGENT-API.md',
-  'assets/two-taps.png','afterward.mjs','package.json',
+  'assets/two-taps.png','afterward.mjs','package.json','PERSPECTIVES.md','examples/perspectives.mjs',
+  'UPGRADING.md','tests/fixtures/afterward-v2.sql',
   'examples/replay.mjs','examples/multilingual.mjs','examples/python_agent.py',
   'scripts/model/package.json','scripts/model/package-lock.json','scripts/setup-model.mjs',
-  ...['build','measure','local-turns','verify-codex','verify-studio'].map(n=>'scripts/'+n+'.mjs'),
-  ...['core.test','integration.test','model.test','values.test','studio.test','decisions.test','fixture'].map(n=>'tests/'+n+'.mjs'),
+  ...['build','measure','local-turns','codex-files','upgrade-codex','verify-codex','verify-studio'].map(n=>'scripts/'+n+'.mjs'),
+  ...['core.test','integration.test','model.test','values.test','studio.test','decisions.test','perspectives.test','recovery.test','fixture'].map(n=>'tests/'+n+'.mjs'),
   ...pluginFiles.map(n=>plugin+n),
 ].sort();
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -38,6 +41,14 @@ assert.deepEqual(actual.filter(d=>d.isFile()).map(d=>relative(tree,join(d.parent
 const version=JSON.parse(input(plugin+'package.json')).version;
 assert.match(version,/^\d+\.\d+\.\d+$/u);
 assert.equal(version,JSON.parse(input(plugin+'.codex-plugin/plugin.json')).version);
+// Exercise legacy data with this source tree before writing either artifact.
+// No user home, previous install, network access or active Codex is required.
+const checks=execFileSync(process.execPath,['--test','--test-reporter=tap',
+  'tests/decisions.test.mjs','tests/recovery.test.mjs'],{cwd:root,encoding:'utf8',windowsHide:true});
+assert.match(checks,/^# skipped 0$/mu);
+assert.match(checks,/^# todo 0$/mu);
+assert.match(checks,/^ok \d+ - the released 0\.2\.0 storage format/mu);
+assert.match(checks,/^ok \d+ - pre-release v1 reads/mu);
 const base='afterward-'+version;
 const entries=names.map(name=>({name,bytes:input(name)}));
 const manifest=entries.map(({name,bytes})=>sha(bytes)+'  '+name+'\n').join('');

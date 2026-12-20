@@ -5,7 +5,9 @@ import { transact, visible, visibleOne, present, erase, summary } from './lib/st
 import { encoderStatus, localEncoder, selectEncoder, warmLocalModel } from './lib/model.mjs';
 import { prepare } from './lib/recall.mjs';
 import { observe, revise, resolve, reflect, signal } from './lib/lifecycle.mjs';
-import { fetchValue, checkValues } from './lib/values.mjs';
+import { fetchValue } from './lib/values.mjs';
+import { health, perspectiveVersion } from './lib/database.mjs';
+import { openPerspective, perspectives, deliver, judge, replay, compare } from './lib/perspectives.mjs';
 
 export { MemoryError, environment } from './lib/runtime.mjs';
 export { kinds } from './lib/contract.mjs';
@@ -23,7 +25,7 @@ function details(db, level, now, id) {
 }
 
 function audit(db, level, id) {
-  const row = db.prepare('SELECT * FROM memory WHERE id=? AND level<=?').get(id,level);
+  const row = db.prepare("SELECT * FROM memory WHERE id=? AND level<=? AND kind<>'perspective'").get(id,level);
   ensure(row,'NOT_FOUND','Record unavailable.');
   const before=db.prepare('SELECT old,reason,changed FROM prior WHERE id=? ORDER BY revision').all(id)
     .map(r=>({version:JSON.parse(r.old),reason:r.reason,changedAt:new Date(r.changed).toISOString()}));
@@ -38,7 +40,7 @@ export class Afterward {
   constructor(options={}) {
     this.#policy=scopeOf(options);
     this.#clock=options.clock ?? Date.now;
-    this.#encoder=['off','withhold'].includes(this.#policy.mode)?undefined:selectEncoder(options.encoder);
+    this.#encoder=this.#policy.perspective || ['off','withhold'].includes(this.#policy.mode)?undefined:selectEncoder(options.encoder);
   }
 
   // Native SDK boundary. run("fetch") remains JSON-compatible for CLI and MCP.
@@ -61,6 +63,13 @@ export class Afterward {
     const now=this.#clock();
     ensure(Number.isSafeInteger(now), 'CLOCK','Expected a clock in Unix milliseconds.');
     const level=readLevel(policy,input.audience);
+    if (policy.perspective) {
+      if(operation==='status') return {...status,available:true,perspective:policy.perspective,restricted:true};
+      if(operation==='prepare') return {decision:'ignore',cards:[],characters:0,restricted:true};
+      ensure(['replay','judge'].includes(operation) && (!input.perspective || input.perspective===policy.perspective),
+        'RESTRICTED','Use only replay and judge for the bound perspective.');
+      input.perspective=policy.perspective;
+    }
     if (operation==='status') status.embedding=encoderStatus(this.#encoder);
     if (operation==='status' && !existsSync(policy.file)) return {...status,available:true,persisted:false,counts:{}};
     if (this.#encoder===localEncoder && (operation==='reflect' ||
@@ -73,15 +82,16 @@ export class Afterward {
           return {...status,available:true,persisted:!transient,counts:Object.fromEntries(counts.map(r=>[r.state,r.n]))};
         }
         case 'doctor': {
-          const check=db.prepare('PRAGMA quick_check').all().every(r=>r.quick_check==='ok');
-          const orphan=db.prepare('PRAGMA foreign_key_check').get();
-          const unindexed=db.prepare('SELECT 1 FROM memory LEFT JOIN words ON words.rowid=seq WHERE words.rowid IS NULL LIMIT 1').get();
-          const dangling=db.prepare('SELECT 1 FROM words LEFT JOIN memory ON seq=words.rowid WHERE seq IS NULL LIMIT 1').get();
-          const valuesAligned=checkValues(db);
-          return { ...status, persisted:!transient, integrity:check && !orphan && valuesAligned, valuesAligned,indexAligned:!unindexed && !dangling,
+          return { ...status, persisted:!transient, ...health(db),
             sqlite:db.prepare('SELECT sqlite_version() v').get().v, node:process.versions.node };
         }
         case 'observe': return observe(db,policy,now,input,this.#encoder);
+        case 'perspective': return openPerspective(db,level,now,input);
+        case 'perspectives': return perspectives(db,level,input);
+        case 'deliver': return deliver(db,level,now,input);
+        case 'judge': return judge(db,level,now,input);
+        case 'replay': return replay(db,level,now,input,Boolean(policy.perspective));
+        case 'compare': return compare(db,level,now,input);
         case 'fetch': return fetchValue(db,level,now,input);
         case 'prepare': return prepare(db,level,now,input,this.#encoder);
         case 'revise': return revise(db,policy,now,input,this.#encoder);
@@ -93,7 +103,7 @@ export class Afterward {
         case 'forget': return erase(db,policy,input);
         case 'inventory': {
           const kind=input.kind??null;
-          const rows=db.prepare(visible+`SELECT * FROM memory WHERE level<=? AND id NOT IN (SELECT id FROM visible)
+          const rows=db.prepare(visible+`SELECT * FROM memory WHERE level<=? AND kind<>'perspective' AND id NOT IN (SELECT id FROM visible)
             AND (? IS NULL OR kind=?) ORDER BY changed DESC,seq DESC LIMIT ? OFFSET ?`)
             .all(level,now,level,kind,kind,input.limit??12,input.offset??0);
           return {records:rows.map(r=>({...summary(r),inactive:true,changedAt:new Date(r.changed).toISOString(),
@@ -107,6 +117,6 @@ export class Afterward {
           return {records:rows.map(present)};
         }
       }
-    });
+    },operation==='perspective'?perspectiveVersion:undefined);
   }
 }

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { scopeOf } from '../plugins/afterward/lib/runtime.mjs';
+import { recovery } from '../plugins/afterward/lib/backup.mjs';
+import { join } from 'node:path';
 import { fixture, code, correction, outcome } from './fixture.mjs';
 
 test('shared language transfers across different footage but stops for the wrong purpose',t=>{
@@ -87,7 +89,7 @@ test('outcome deduplication is scoped to a version of the underlying advice',t=>
 });
 
 test('pre-release v1 reads stay immutable and the first authorized write migrates vector and payload storage',t=>{
-  const {run,record,options}=fixture(t);
+  const {run,record,options,fresh,directory}=fixture(t);
   const saved=record('prior');
   const file=scopeOf(options).file;
   const db=new DatabaseSync(file);
@@ -111,4 +113,16 @@ test('pre-release v1 reads stay immutable and the first authorized write migrate
   assert.equal(readVersion(),2);
   assert.equal(run('prepare',q).cards[0].id,saved.id);
   assert.equal(run('doctor').integrity,true);
+  const owner={...options,audience:'private'};
+  const [name]=recovery('backups',owner).backups;
+  const from=join(options.home,'backups',name);
+  assert.deepEqual(recovery('verify-backup',owner,{from}).formats,[1]);
+  const home=join(directory,'legacy');
+  const {confirm}=recovery('import',{...owner,home},{from});
+  assert.equal(recovery('import',{...owner,home},{from,confirm}).restored,1);
+  const recovered=fresh({home});
+  assert.equal(recovered.run('prepare',q).cards[0].id,saved.id);
+  assert.equal(recovered.run('list').records.length,1);
+  recovered.run('observe',{kind:'episode',source:'user',text:'Can still write'});
+  assert.equal(recovered.run('doctor').integrity,true);
 });

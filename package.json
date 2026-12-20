@@ -1,6 +1,6 @@
 {
   "name": "afterward-workspace",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "repository": "github:phenomenoner/afterward-memory",
   "private": true,
@@ -14,6 +14,8 @@
     "replay": "node examples/replay.mjs",
     "studio": "node afterward.mjs studio --demo",
     "verify:codex": "node scripts/verify-codex.mjs",
+    "verify:upgrade": "node --test tests/decisions.test.mjs tests/recovery.test.mjs",
+    "upgrade:codex": "node scripts/upgrade-codex.mjs --apply",
     "verify:studio": "node scripts/verify-studio.mjs",
     "measure": "node scripts/measure.mjs",
     "demo": "node plugins/afterward/bin/afterward.mjs demo",

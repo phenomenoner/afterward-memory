@@ -1,4 +1,4 @@
-# Afterward 0.1 · Agent 介面
+# Afterward 0.3 · Agent 介面
 
 用 `node ./afterward.mjs schema observe` 取得一個操作的 JSON Schema。`--input -` 讀取 UTF-8 JSON 物件。MCP 名稱是 `afterward_` 加上操作名稱，主要結果位於 `structuredContent`，並提供序列化的文字結果相容舊客戶端。先看 `isError`，失敗時讀 `error.code`。SDK 會擲回有 `code` 的 MemoryError。
 
@@ -134,7 +134,19 @@ if (ref) {
 
 沒有背景排程與時間喚醒。要自動反應，需在自己的事件處理程式中呼叫 `signal`。工具不監聽私人檔案、郵件或日曆。
 
+## 保留初判與比較視角
+
+詳見[完整的視角操作與範例](PERSPECTIVES.md)。一般模式下可用 `perspective`、`perspectives`、`deliver`、`judge`、`replay`、`compare`。管理端需要獨立的宿主。這些操作與 `prepare.exclude` 的單次排除有不同用途。
+
+以 `new Afterward({...options, perspective: id})` 或 `AFTERWARD_PERSPECTIVE` 固定判斷端。除了精簡的 `status` 與空的 `prepare`，只允許該視角的 `replay` 和 `judge`。不可用請求參數切換視角。相衝突的讀取會得到 `RESTRICTED`。命令列同樣可用 `--bind ID`。`--perspective ID` 是管理端操作的目標，不能用來建立隔離。
+
+追加操作傳入視角目前的 `expected` 版次。成功後的 `id` 和 `revision` 指這一步，`perspectiveRevision` 是下次追加所需的視角版次。重讀 `replay` 也可取得視角的 `revision`。歷史回看不提供可寫入的版次。`SEALED` 表示尚不能揭曉，`BASIS` 表示缺少有效依據，`CYCLE` 表示交接會回到原始視角。`INCOMPLETE` 的視角只能回看，需另開新視角繼續。
+
+`forget` 也能預覽並移除整個視角。來源撤回會沿著依據連動，包含收到的資料、當時可接觸到它的判斷及再交接的做法。一般清單、關鍵字和向量搜尋不會收錄視角內容。格式 3 的工作區請使用 0.3 以上版本開啟。
+
 ## 僅限本機管理端
+
+`backup`、`backups`、`verify-backup` 和 `import` 只開放給持有人從未綁定視角的本機 CLI 操作。交付資料與留下判斷必須使用建立該視角時的 `audience`。較高層級可以閱讀較低層級的視角，但直接寫入會得到 `NOT_FOUND`。第一次把現有資料庫轉到新格式前，系統會自動備份該空間，失敗就停止。詳見[升版與匯回](UPGRADING.md)。
 
 `inventory` 列出失效記憶的中繼資料。`history` 顯示舊版與回饋。`forget` 必須先取得預覽，確認受影響的識別碼、版次與筆數後，才傳入該次的 `confirm`。預覽期間有相依資料變動會得到 `STALE_PREVIEW`。`doctor` 可在讀取失敗時檢查資料一致性。這四項沒有註冊為 MCP 工具，請勿讓不受信任的模型控制管理端程序。
 

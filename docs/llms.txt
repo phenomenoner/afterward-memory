@@ -1,6 +1,6 @@
 # Afterward Memory · 後來
 
-> Open-source local memory for Codex and other Model Context Protocol (MCP) agents. Hybrid search combines SQLite FTS5, local multilingual embeddings and role matches. Agents retrieve scoped lessons, trace sources and revise entries. MIT license.
+> Open-source local memory for Codex and other Model Context Protocol (MCP) agents. Keep an initial judgment, choose when to share a method or a result, and trace changes in perspective. Ordinary recall combines SQLite FTS5, local multilingual embeddings and role matches. MIT license.
 
 ## Product
 
@@ -9,6 +9,10 @@
 - [Source and releases](https://github.com/phenomenoner/afterward-memory): Project maintained by phenomenoner.
 
 ## Primary documentation
+
+- [Design and listening example](https://phenomenoner.github.io/afterward-memory/en/#first-look) — Try two endings to the same fictional recording. The synthetic voices play locally in the page. This illustrates the design and does not measure model performance.
+- [Perspectives](https://github.com/phenomenoner/afterward-memory/blob/main/PERSPECTIVES.md) — Owner and participant boundaries, receipts, handoffs, comparing sources and storage compatibility.
+- [Upgrades and recovery](https://github.com/phenomenoner/afterward-memory/blob/main/UPGRADING.md) — Verified local snapshots, owner-only import into missing scopes and recovery before a format change.
 
 - [中文使用說明](https://github.com/phenomenoner/afterward-memory/blob/main/README.md): 安裝、工作區、權限與遺忘的範圍。
 - [English guide](https://github.com/phenomenoner/afterward-memory/blob/main/README.en.md): Requirements, integration and data boundaries.
