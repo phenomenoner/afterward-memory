@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>「掛囉」之後的三秒｜後來 · Afterward Memory</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #fff8ee;
+  --sand: #ffecd2;
+  --ink: #0d2d49;
+  --muted: #465d6d;
+  --rust: #ac330e;
+  --rule: #0d2d493b;
+  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  font: 17px/1.7 "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --paper: #10222d; --sand: #1c3443; --ink: #fff1de; --muted: #c3d1da; --rust: #ffa27b; --rule: #ffe9ca4d; }
+}
+* {box-sizing: border-box}
+body, p, h1, h2, dl, dd, figure {margin: 0}
+body {padding: 0 clamp(16px, 4vw, 48px); overflow-wrap: anywhere}
+main {max-width: 860px; margin: auto}
+header, footer, .actions, .labels, .roles {display: flex; flex-wrap: wrap; align-items: center; gap: .6rem}
+header, footer {justify-content: space-between; font-size: .84rem; color: var(--muted); padding: 1.15rem 0}
+header {border-bottom: 1px solid var(--rule)}
+header strong {font-family: var(--serif); font-size: 1.22rem; color: var(--ink)}
+header strong span, em {color: var(--rust); font-style: normal}
+.intro {padding: clamp(22px, 5vw, 52px) 0 1.5rem}
+h1 {font: 900 clamp(1.95rem, 5.1vw, 3.6rem)/1.28 var(--serif); letter-spacing: -.025em; text-wrap: balance}
+.intro p {margin-top: .75rem; max-width: 40em}
+h2, dt, .tag {font-size: .94rem; font-weight: 650; color: var(--rust)}
+.roles {margin: .55rem 0 1.2rem}
+button {
+  font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--rule);
+  border-radius: 2rem; padding: .45em 1em; min-height: 44px; cursor: pointer;
+}
+button:hover {border-color: var(--rust)}
+button:focus-visible {outline: 3px solid var(--rust); outline-offset: 3px}
+button[aria-pressed="true"] {background: var(--ink); color: var(--paper); border-color: var(--ink)}
+button[aria-pressed="true"]::before {content: "✓ "; font-weight: bold}
+figure {background: var(--sand); border-radius: 14px; padding: 1rem clamp(12px, 3vw, 28px)}
+figcaption {font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem}
+.tape, .labels {display: grid; grid-template-columns: 43% 57%; gap: 0}
+.tape {margin: .6rem 0 .35rem; min-height: 96px}
+.voice {display: flex; align-items: center; justify-content: space-between; padding-right: 8%}
+.voice i {width: 1.16%; border-radius: 2px; background: var(--ink)}
+.rest {border-left: 1px dashed var(--muted); position: relative; display: grid; justify-items: center; padding-top: 4px}
+.rest::after {content: ""; position: absolute; left: 5%; right: 2%; top: 50%; height: 2px; background: var(--rust)}
+[data-take="remove"] .rest {background: repeating-linear-gradient(135deg, transparent, transparent 6px, var(--rule) 6px, var(--rule) 7px)}
+[data-take="remove"] .rest::after {background: var(--muted)}
+[data-take="check"] .rest::after {height: 0; border-top: 2px dotted var(--rust)}
+.rest span {font-size: .84rem; font-weight: 650; background: var(--sand); align-self: start; padding-inline: .3rem}
+.labels {text-align: center; font-size: .95rem}
+dl {display: grid; gap: .7rem; margin: 1.2rem 0}
+dl div {display: grid; grid-template-columns: 8em 1fr; gap: .45rem; align-items: baseline}
+.actions {border-top: 1px solid var(--rule); padding-top: 1.1rem}
+[data-act="disclose"][aria-expanded="false"] {background: var(--rust); color: var(--paper); border-color: var(--rust); font-weight: 650}
+aside {border-inline-start: 3px solid var(--rust); padding: .4rem 1rem; margin-block: 1.2rem}
+aside p {margin-top: .3rem}
+footer {border-top: 1px solid var(--rule); margin-top: 1.7rem; padding-bottom: 2.2rem}
+@media (max-width: 580px) {
+  :root {font-size: 16px}
+  dl div {grid-template-columns: minmax(0, 1fr); gap: .08rem}
+  .roles {gap: .4rem}
+  button {padding: .4rem .8rem}
+  .roles button {font-size: .93rem}
+}
+@media print {
+  :root {font-size: 12pt}
+  button:not([aria-pressed="true"]), .actions {display: none}
+  figure, dl, aside {break-inside: avoid}
+}
+</style>
+</head>
+<body>
+<main id="am-first-view" data-take="remove">
+  <header><strong>後來<span> · </span>Afterward Memory</strong><span>記憶與視角　／　家庭短片</span></header>
+  <div class="intro">
+    <h1>「掛囉」之後的<em>三秒</em></h1>
+    <p>「媽媽這通電話，可以再剪短一點嗎？」</p>
+    <p>同一段錄音，交給三位經歷不同的剪輯夥伴。先看看各自怎麼剪，再揭曉這三秒的來由。</p>
+  </div>
+  <noscript>這份離線示意需要 JavaScript 才能切換情境。文字版收錄在同一資料夾的 README.md。</noscript>
+  <section aria-labelledby="perspective">
+    <h2 id="perspective">誰在剪這一段？</h2>
+    <div class="roles" role="group" aria-labelledby="perspective">
+      <button type="button" data-perspective="new" aria-pressed="true">第一次合作</button>
+      <button type="button" data-perspective="relay" aria-pressed="false">讀過交接</button>
+      <button type="button" data-perspective="past" aria-pressed="false">一起剪過片</button>
+    </div>
+    <figure>
+      <figcaption><span>通話片尾</span><span>聲音示意，無實際錄音</span></figcaption>
+      <div class="tape" aria-hidden="true">
+        <div class="voice"></div>
+        <div class="rest"><span data-field="marker"></span></div>
+      </div>
+      <div class="labels"><span>路上小心，掛囉。</span><span>安靜了 3 秒</span></div>
+    </figure>
+    <dl aria-live="polite" aria-atomic="true">
+      <div><dt>當時知道的</dt><dd data-field="known"></dd></div>
+      <div><dt>第一個判斷</dt><dd data-field="first"></dd></div>
+    </dl>
+  </section>
+  <div class="actions">
+    <button type="button" data-act="disclose" aria-expanded="false" aria-controls="later">揭曉這三秒的來由</button>
+    <button type="button" data-act="alternate" aria-controls="later" hidden>換一個結局</button>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    <section id="later" aria-label="後來才知道的事" hidden>
+      <dl>
+        <div><dt data-field="who"></dt><dd data-field="truth"></dd></div>
+        <div><dt>現在的決定</dt><dd data-field="choice"></dd></div>
+      </dl>
+      <aside><h2>留給下一位夥伴的提案</h2><p data-field="lesson"></p></aside>
+    </section>
+  </div>
+  <footer>虛構情境與預寫回應。切換視角只改變本頁的顯示，不會讀寫記憶或呼叫模型。</footer>
+</main>
+<script>
+'use strict';
+const root = document.getElementById('am-first-view');
+const field = name => root.querySelector('[data-field="' + name + '"]');
+const profiles = {
+  new: {
+    known: '只有這段通話。媽媽說完最後一句，接著安靜了三秒。',
+    first: '我會剪在「掛囉」說完的地方，讓下一段早一點進來。',
+    take: 'remove', label: '初剪 · 剪掉'
+  },
+  relay: {
+    known: '上一位剪輯夥伴留下提醒，家裡的片子遇到停頓，先聽聽有誰在等誰。',
+    first: '我想先問，這通電話最後是誰先掛的？',
+    take: 'check', label: '初剪 · 待確認'
+  },
+  past: {
+    known: '上次我剪短爸爸許願前的停頓。你讓我倒回去看，才發現他在等媽媽坐好。',
+    first: '我會先留三秒，試聽整段。這次我也想知道，媽媽是不是在等誰。',
+    take: 'keep', label: '初剪 · 暫留'
+  }
+};
+const outcomes = {
+  family: {
+    who: '女兒後來說',
+    truth: '「她總是等我先掛。那天我也在等她，所以我們兩個就這樣等了三秒。」',
+    choice: '保留三秒，讓觀眾聽見這對母女互相等待的片刻。',
+    lesson: '剪對話時，除了聽誰在說話，也留意誰在等對方。遇到空白，先查它怎麼來的。',
+    label: '定稿 · 保留', take: 'keep'
+  },
+  edit: {
+    who: '核對原始檔',
+    truth: '原始通話在「掛囉」就結束了。那三秒是匯出軟體在片尾補的靜音。',
+    choice: '剪掉三秒。這份錄音無法證明有人在等。',
+    lesson: '一段安靜可能來自人，也可能來自剪輯工具。解讀人物的心情前，先比對原始檔。',
+    label: '定稿 · 剪掉', take: 'remove'
+  }
+};
+const voice = root.querySelector('.voice');
+const levels = [4,8,29,41,22,43,60,22,13,5,4,13,31,55,40,16,27,33,20,12,5,4,3,5,13,21,52,73,51,24,39,33,20,11,5,3,4,8,19,44,65,75,59,33,20,15,11,8,5,4];
+for (const level of levels) {
+  const bar = document.createElement('i');
+  bar.style.height = level + '%';
+  voice.appendChild(bar);
+}
+const buttons = root.querySelectorAll('[data-perspective]');
+const disclose = root.querySelector('[data-act="disclose"]');
+const alternate = root.querySelector('[data-act="alternate"]');
+const later = document.getElementById('later');
+let who = 'new';
+let ending = null;
+function render() {
+  const p = profiles[who];
+  const o = outcomes[ending];
+  for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.perspective === who));
+  field('known').textContent = p.known;
+  field('first').textContent = p.first;
+  root.dataset.take = (o || p).take;
+  field('marker').textContent = (o || p).label;
+  disclose.textContent = o ? '回到當時' : '揭曉這三秒的來由';
+  disclose.setAttribute('aria-expanded', String(Boolean(o)));
+  alternate.hidden = later.hidden = !o;
+  for (const key of ['who','truth','choice','lesson']) field(key).textContent = o ? o[key] : '';
+}
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    who = button.dataset.perspective;
+    render();
+  });
+}
+disclose.addEventListener('click', () => {
+  ending = ending ? null : 'family';
+  render();
+});
+alternate.addEventListener('click', () => {
+  ending = ending === 'family' ? 'edit' : 'family';
+  render();
+});
+render();
+</script>
+</body>
+</html>
